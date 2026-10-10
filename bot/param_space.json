@@ -1,6 +1,6 @@
 {
-  "strategy": "NunoForex SMC Lab v3",
-  "pine_file": "tradingview/NunoForex_SMC_Lab_v3.pine",
+  "strategy": "NunoForex SMC Lab v4",
+  "pine_file": "tradingview/NunoForex_SMC_Lab_v4.pine",
   "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
   "inputs": [
     {
@@ -107,6 +107,32 @@
         "min": 1.0,
         "max": 3.0,
         "step": 0.5
+      }
+    },
+    {
+      "var": "retOffIn",
+      "title": "RETESTE: entrada acima do nível (× ATR, 0 = no nível)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 0.0,
+      "optimize": true,
+      "search": {
+        "min": 0.0,
+        "max": 0.3,
+        "step": 0.05
+      }
+    },
+    {
+      "var": "retSlIn",
+      "title": "RETESTE: stop do outro lado do nível (× ATR)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 1.0,
+      "optimize": true,
+      "search": {
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.25
       }
     },
     {
@@ -249,6 +275,18 @@
       }
     },
     {
+      "var": "pendModeIn",
+      "title": "Novo sinal com uma ordem pendente",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "string",
+      "default": "Manter a pendente (só um sinal contrário a substitui)",
+      "options": [
+        "Manter a pendente (só um sinal contrário a substitui)",
+        "Substituir sempre"
+      ],
+      "optimize": false
+    },
+    {
       "var": "winIn",
       "title": "Limitar as entradas a uma janela de datas",
       "group": "④ Proteções da conta e do calendário",
@@ -352,8 +390,21 @@
       "optimize": false
     },
     {
-      "var": "tpIn",
-      "title": "Alvo (em R)",
+      "var": "nTpIn",
+      "title": "Número de alvos (TP)",
+      "group": "⑤ Risco e saídas",
+      "type": "int",
+      "default": 1,
+      "optimize": true,
+      "search": {
+        "min": 1,
+        "max": 4,
+        "step": 1
+      }
+    },
+    {
+      "var": "tp1RIn",
+      "title": "TP1 (R)",
       "group": "⑤ Risco e saídas",
       "type": "float",
       "default": 2.0,
@@ -365,42 +416,86 @@
       }
     },
     {
-      "var": "measIn",
-      "title": "No DUPLO, usar o alvo medido (altura do padrão acima do pescoço)",
-      "group": "⑤ Risco e saídas",
-      "type": "bool",
-      "default": false,
-      "optimize": true
-    },
-    {
-      "var": "partIn",
-      "title": "Fecho parcial no TP1 (% da posição, 0 = desligado)",
+      "var": "tp1PIn",
+      "title": "% a fechar",
       "group": "⑤ Risco e saídas",
       "type": "float",
-      "default": 0.0,
+      "default": 50.0,
       "optimize": true,
       "search": {
-        "min": 0,
-        "max": 70,
+        "min": 25,
+        "max": 75,
+        "step": 25
+      }
+    },
+    {
+      "var": "tp2RIn",
+      "title": "TP2 (R)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 3.0,
+      "optimize": true,
+      "search": {
+        "min": 2.0,
+        "max": 5.0,
+        "step": 0.5
+      }
+    },
+    {
+      "var": "tp2PIn",
+      "title": "% a fechar",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 25.0,
+      "optimize": true,
+      "search": {
+        "min": 10,
+        "max": 50,
         "step": 10
       }
     },
     {
-      "var": "tp1In",
-      "title": "TP1 (em R)",
+      "var": "tp3RIn",
+      "title": "TP3 (R)",
       "group": "⑤ Risco e saídas",
       "type": "float",
-      "default": 1.0,
+      "default": 4.0,
       "optimize": true,
       "search": {
-        "min": 0.5,
-        "max": 2.0,
-        "step": 0.25
+        "min": 3.0,
+        "max": 6.0,
+        "step": 0.5
+      }
+    },
+    {
+      "var": "tp3PIn",
+      "title": "% a fechar",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 15.0,
+      "optimize": true,
+      "search": {
+        "min": 10,
+        "max": 50,
+        "step": 10
+      }
+    },
+    {
+      "var": "tp4RIn",
+      "title": "TP4 (R) · fecha o resto",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 5.0,
+      "optimize": true,
+      "search": {
+        "min": 4.0,
+        "max": 8.0,
+        "step": 1.0
       }
     },
     {
       "var": "beTp1In",
-      "title": "Depois do TP1, mover o stop para a entrada",
+      "title": "Com 2+ alvos: depois do TP1, mover o stop para a entrada",
       "group": "⑤ Risco e saídas",
       "type": "bool",
       "default": true,
@@ -559,7 +654,7 @@
     },
     {
       "var": "expIn",
-      "title": "Validade de um setup (velas)",
+      "title": "Validade de uma ordem pendente (velas)",
       "group": "⑤ Risco e saídas",
       "type": "int",
       "default": 30,
@@ -600,10 +695,50 @@
     },
     {
       "var": "showZones",
-      "title": "Desenhar a zona e a caixa risco/alvo de cada ordem",
+      "title": "Mostrar zonas OB / FVG / nível de reteste",
       "group": "⑦ Visual",
       "type": "bool",
       "default": true,
+      "optimize": false
+    },
+    {
+      "var": "zoneLifeIn",
+      "title": "As zonas desaparecem ao fim de (velas)",
+      "group": "⑦ Visual",
+      "type": "int",
+      "default": 48,
+      "optimize": false
+    },
+    {
+      "var": "aheadHIn",
+      "title": "Projetar as zonas à frente do preço (horas)",
+      "group": "⑦ Visual",
+      "type": "float",
+      "default": 3.0,
+      "optimize": false
+    },
+    {
+      "var": "showTrades",
+      "title": "Caixas risco / alvo das ordens",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "showExits",
+      "title": "Bolinha amarela nos TP / SL atingidos (pips e valor)",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "pipIn",
+      "title": "Valor de 1 pip (ouro: 0.1)",
+      "group": "⑦ Visual",
+      "type": "float",
+      "default": 0.1,
       "optimize": false
     },
     {
@@ -619,13 +754,13 @@
       "title": "Painel",
       "group": "⑦ Visual",
       "type": "string",
-      "default": "Checklist da entrada",
+      "default": "Confluências (agora)",
       "options": [
-        "Checklist da entrada",
+        "Confluências (agora)",
         "Resultados por setup",
         "Nenhum"
       ],
-      "optimize": true
+      "optimize": false
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "nunoforex-smc-lab/alert-v3",
-  "title": "NunoForex SMC Lab v3 - mensagem de alerta",
+  "$id": "nunoforex-smc-lab/alert-v4",
+  "title": "NunoForex SMC Lab v4 - mensagem de alerta",
   "type": "object",
   "required": [
     "v",
@@ -16,7 +16,7 @@
   ],
   "properties": {
     "v": {
-      "const": 3
+      "const": 4
     },
     "key": {
       "type": "string",
@@ -63,7 +63,7 @@
             "entry",
             "cancel",
             "move_sl",
-            "tp1",
+            "tp",
             "close",
             "closed"
           ]
@@ -89,9 +89,8 @@
               "order",
               "entry",
               "sl",
-              "tp",
-              "tp1",
-              "tp1_pct",
+              "tps",
+              "tps_qty",
               "qty",
               "risk_pct",
               "risk_px",
@@ -127,22 +126,6 @@
                 "type": "number"
               },
               "sl": {
-                "type": "number"
-              },
-              "tp": {
-                "type": [
-                  "number",
-                  "null"
-                ],
-                "description": "null no ASIA (sai por hora)"
-              },
-              "tp1": {
-                "type": [
-                  "number",
-                  "null"
-                ]
-              },
-              "tp1_pct": {
                 "type": "number"
               },
               "qty": {
@@ -234,14 +217,34 @@
                     ],
                     "description": "Maior corpo do impulso (ou da vela de entrada) em ATR"
                   },
-                  "opp_r": {
-                    "type": [
-                      "number",
-                      "null"
+                  "bos": {
+                    "enum": [
+                      -1,
+                      0,
+                      1
                     ],
-                    "description": "Distância em R até à liquidez oposta mais próxima (swing ou PDH/PDL); null = caminho livre"
+                    "description": "Direção do último BOS no timeframe do gráfico"
                   }
                 }
+              },
+              "tps": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                },
+                "description": "Preços TP1..TPn (vazio no ASIA, que fecha por hora)"
+              },
+              "tps_qty": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "description": "Quantidade a fechar em cada TP; null = o resto (último TP)"
               }
             }
           }
@@ -297,6 +300,31 @@
                   "BE",
                   "TRAIL"
                 ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "tp"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "n",
+              "price"
+            ],
+            "properties": {
+              "n": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "price": {
+                "type": "number"
               }
             }
           }

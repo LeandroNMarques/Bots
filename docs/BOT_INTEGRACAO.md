@@ -1,6 +1,6 @@
 # Integração com o bot de IA (fase 2)
 
-A v3 da estratégia foi preparada para três usos do bot:
+A v4 da estratégia foi preparada para três usos do bot:
 
 1. **Executar:** receber os sinais por webhook e espelhar a estratégia num broker (demo primeiro).
 2. **Aprender:** usar as features exportadas e a lista de trades para treinar um classificador ou filtro de sinais.
@@ -10,13 +10,13 @@ A v3 da estratégia foi preparada para três usos do bot:
 
 ## 1. Alertas (webhook)
 
-**Como criar no TradingView:** Alerta → Condição: `NF SMC Lab v3` → **"alert() function calls only"** → Webhook URL do bot. Põe uma chave em *⑥ Bot e alertas → Chave do bot*.
+**Como criar no TradingView:** Alerta → Condição: `NF SMC Lab v4` → **"alert() function calls only"** → Webhook URL do bot. Põe uma chave em *⑥ Bot e alertas → Chave do bot*.
 
 Em cada fecho de vela com eventos é enviada **uma mensagem**:
 
 ```json
 {
-  "v": 3,
+  "v": 4,
   "key": "SEGREDO",
   "source": "NunoForex SMC Lab",
   "symbol": "XAUUSD",
@@ -27,11 +27,11 @@ Em cada fecho de vela com eventos é enviada **uma mensagem**:
   "events": [
     {"event": "cancel", "id": "FVG C #41", "reason": "substituído"},
     {"event": "entry", "id": "OB C #42", "setup": "OB", "side": "buy", "order": "limit",
-     "entry": 2651.20, "sl": 2647.85, "tp": 2657.90, "tp1": 2654.55, "tp1_pct": 50,
+     "entry": 2651.20, "sl": 2647.85, "tps": [2654.55, 2657.90], "tps_qty": [14, null],
      "qty": 29, "risk_pct": 1, "risk_px": 3.35, "expire_bars": 30, "invalid": 2648.52,
      "time_exit": false,
      "f": {"atr": 2.41, "atr_pct": 63.2, "htf": 1, "d1": 1, "sess": 2,
-           "pd": 0.31, "ema_dist": 1.85, "risk_atr": 1.39, "sweep": true, "disp_x": 1.6, "opp_r": 3.1}}
+           "pd": 0.31, "ema_dist": 1.85, "risk_atr": 1.39, "sweep": true, "disp_x": 1.6, "bos": 1}}
   ]
 }
 ```
@@ -40,17 +40,17 @@ Em cada fecho de vela com eventos é enviada **uma mensagem**:
 
 | `event` | Quando | Ação do bot |
 |---|---|---|
-| `entry` | Um setup passou todos os filtros | `market`: entra já. `limit`: coloca a limite em `entry`. Envia SL e TP ao broker (e TP1 parcial se `tp1` ≠ null). Recalcula a quantidade com o saldo real a partir de `risk_pct` e `risk_px`; `qty` é só a referência do backtest. |
+| `entry` | Um setup passou todos os filtros | `market`: entra já. `limit`: coloca a limite em `entry`. Envia o SL e os TP ao broker: cada `tps[i]` fecha `tps_qty[i]`, e o último (`null`) fecha o resto. No ASIA `tps` vem vazio (fecha por hora). Recalcula a quantidade com o saldo real a partir de `risk_pct` e `risk_px`; `qty` é só a referência do backtest. |
 | `cancel` | A limite expirou, foi invalidada ou substituída, ou um filtro deixou de se cumprir antes de encher (horário, notícias, tendência, sexta, limite diário, janela) | Cancela a ordem pendente com esse `id` |
 | `move_sl` | BE, trailing ou BE depois do TP1 | Move o stop da posição `id` para `sl` |
-| `tp1` | A parcial encheu na estratégia | Confirmação (o broker já deve ter executado a parcial) |
+| `tp` | O TP número `n` encheu na estratégia | Confirmação (o broker já deve ter executado esse TP) |
 | `close` | Fecho por hora (ASIA), por tempo ou por sexta | Fecha a posição `id` a mercado |
 | `closed` | O trade terminou na estratégia | Reconciliação: compara com o resultado real (`pnl`, `r`) |
 
 **Regras para o bot:**
 - Processa os eventos **pela ordem do array** (um `cancel` vem sempre antes do `entry` que o substitui).
 - Usa o `id` como chave única (por exemplo no `clientOrderId` do broker).
-- Rejeita mensagens com `key` errada ou `v` diferente de 3.
+- Rejeita mensagens com `key` errada ou `v` diferente de 4.
 - O pine só sabe de janelas fixas. O bot deve consultar um **calendário económico real** e pode recusar entradas perto de eventos de impacto alto.
 - O bot é a última linha de risco. Aplica sempre os seus próprios limites (exposição máxima, perda diária, spread máximo no momento da entrada).
 
@@ -72,7 +72,7 @@ O esquema formal está em [`bot/alert_schema.json`](../bot/alert_schema.json).
 | `f_risk_atr` | Distância do stop em ATR |
 | `f_sweep` | Houve sweep de liquidez antes |
 | `f_disp_x` | Maior corpo do impulso (ou da vela de entrada) em ATR |
-| `f_opp_r` | Distância em R até à liquidez oposta mais próxima (swing ou PDH/PDL) |
+| `f_bos` | Direção do último BOS no timeframe do gráfico |
 | `f_pd` | Posição da entrada no último swing (0 = fundo, 1 = topo) |
 | `f_atr`, `f_atr_pct` | ATR(14) e o seu percentil nas últimas 250 velas |
 | `f_ema_dist` | (fecho − EMA200) / ATR |
