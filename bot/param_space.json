@@ -1,6 +1,6 @@
 {
-  "strategy": "NunoForex SMC Lab v2",
-  "pine_file": "tradingview/NunoForex_SMC_Lab_v2.pine",
+  "strategy": "NunoForex SMC Lab v3",
+  "pine_file": "tradingview/NunoForex_SMC_Lab_v3.pine",
   "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
   "inputs": [
     {
@@ -38,22 +38,6 @@
     {
       "var": "sDB",
       "title": "DUPLO · duplo fundo / duplo topo",
-      "group": "① Setups a testar (liga um de cada vez para os comparar)",
-      "type": "bool",
-      "default": true,
-      "optimize": true
-    },
-    {
-      "var": "sHS",
-      "title": "OCO · ombro-cabeça-ombro (e invertido)",
-      "group": "① Setups a testar (liga um de cada vez para os comparar)",
-      "type": "bool",
-      "default": true,
-      "optimize": true
-    },
-    {
-      "var": "sTRI",
-      "title": "TRIANGULO · quebra de triângulo",
       "group": "① Setups a testar (liga um de cada vez para os comparar)",
       "type": "bool",
       "default": true,
@@ -149,7 +133,7 @@
     {
       "var": "trendIn",
       "title": "Tendência",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "string",
       "default": "Nenhum",
       "options": [
@@ -162,8 +146,8 @@
     },
     {
       "var": "htfIn",
-      "title": "Timeframe superior (viés HTF)",
-      "group": "③ Filtros de contexto",
+      "title": "Timeframe superior (estrutura HTF)",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "timeframe",
       "default": "240",
       "optimize": true,
@@ -178,7 +162,7 @@
     {
       "var": "htfLenIn",
       "title": "Swings do HTF (velas de cada lado)",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "int",
       "default": 3,
       "optimize": true,
@@ -191,7 +175,7 @@
     {
       "var": "sessIn",
       "title": "Horário",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "string",
       "default": "Nenhum",
       "options": [
@@ -204,7 +188,7 @@
     {
       "var": "pdIn",
       "title": "Premium / Discount: comprar só abaixo de 50% do último swing, vender só acima",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "bool",
       "default": false,
       "optimize": true
@@ -212,7 +196,7 @@
     {
       "var": "dirIn",
       "title": "Direção",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "string",
       "default": "Ambos",
       "options": [
@@ -225,7 +209,7 @@
     {
       "var": "asiaTrendIn",
       "title": "ASIA: exigir tendência diária e filtro de exaustão",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "bool",
       "default": true,
       "optimize": true
@@ -233,7 +217,7 @@
     {
       "var": "volIn",
       "title": "Filtro de volatilidade (percentil do ATR nas últimas 250 velas)",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "bool",
       "default": false,
       "optimize": true
@@ -241,7 +225,7 @@
     {
       "var": "volLoIn",
       "title": "Percentil mínimo",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "int",
       "default": 10,
       "optimize": true,
@@ -254,7 +238,7 @@
     {
       "var": "volHiIn",
       "title": "máximo",
-      "group": "③ Filtros de contexto",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "int",
       "default": 95,
       "optimize": true,
@@ -262,19 +246,6 @@
         "min": 80,
         "max": 100,
         "step": 5
-      }
-    },
-    {
-      "var": "minScoreIn",
-      "title": "Score mínimo de confluência (0 = desligado)",
-      "group": "③ Filtros de contexto",
-      "type": "int",
-      "default": 0,
-      "optimize": true,
-      "search": {
-        "min": 0,
-        "max": 80,
-        "step": 10
       }
     },
     {
@@ -395,7 +366,7 @@
     },
     {
       "var": "measIn",
-      "title": "Nos padrões gráficos, usar o alvo medido do padrão",
+      "title": "No DUPLO, usar o alvo medido (altura do padrão acima do pescoço)",
       "group": "⑤ Risco e saídas",
       "type": "bool",
       "default": false,
@@ -629,7 +600,7 @@
     },
     {
       "var": "showZones",
-      "title": "Desenhar zonas e padrões",
+      "title": "Desenhar a zona e a caixa risco/alvo de cada ordem",
       "group": "⑦ Visual",
       "type": "bool",
       "default": true,
@@ -637,19 +608,24 @@
     },
     {
       "var": "showLvl",
-      "title": "Mostrar stop, TP1 e alvo do trade aberto",
+      "title": "Mostrar o stop ativo (BE / trailing)",
       "group": "⑦ Visual",
       "type": "bool",
       "default": true,
       "optimize": false
     },
     {
-      "var": "showDash",
-      "title": "Painel de resultados por setup",
+      "var": "panelIn",
+      "title": "Painel",
       "group": "⑦ Visual",
-      "type": "bool",
-      "default": true,
-      "optimize": false
+      "type": "string",
+      "default": "Checklist da entrada",
+      "options": [
+        "Checklist da entrada",
+        "Resultados por setup",
+        "Nenhum"
+      ],
+      "optimize": true
     }
   ]
 }
