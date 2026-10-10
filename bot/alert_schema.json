@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nunoforex-smc-lab/alert-v2",
+  "title": "NunoForex SMC Lab v2 - mensagem de alerta",
+  "type": "object",
+  "required": ["v", "key", "source", "symbol", "tickerid", "tf", "time", "price", "events"],
+  "properties": {
+    "v": {"const": 2},
+    "key": {"type": "string", "description": "Chave definida nos inputs; o bot rejeita se não coincidir"},
+    "source": {"type": "string"},
+    "symbol": {"type": "string"},
+    "tickerid": {"type": "string"},
+    "tf": {"type": "string", "description": "Timeframe do gráfico (ex.: 5, 15, 60)"},
+    "time": {"type": "integer", "description": "Fecho da vela em ms UNIX"},
+    "price": {"type": "number"},
+    "events": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/event"}}
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["event", "id"],
+      "properties": {
+        "event": {"enum": ["entry", "cancel", "move_sl", "tp1", "close", "closed"]},
+        "id": {"type": "string", "description": "ID único do trade: 'SETUP C|V #n'"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"event": {"const": "entry"}}},
+          "then": {
+            "required": ["setup", "side", "order", "entry", "sl", "tp", "tp1", "tp1_pct", "qty", "risk_pct", "risk_px", "expire_bars", "invalid", "time_exit", "score", "f"],
+            "properties": {
+              "setup": {"enum": ["OB", "FVG", "RETESTE", "SWEEP", "DUPLO", "OCO", "TRIANGULO", "ASIA"]},
+              "side": {"enum": ["buy", "sell"]},
+              "order": {"enum": ["limit", "market"]},
+              "entry": {"type": "number"},
+              "sl": {"type": "number"},
+              "tp": {"type": ["number", "null"], "description": "null no ASIA (sai por hora)"},
+              "tp1": {"type": ["number", "null"]},
+              "tp1_pct": {"type": "number"},
+              "qty": {"type": "number", "description": "Quantidade do backtest; o bot recalcula com o saldo real"},
+              "risk_pct": {"type": "number"},
+              "risk_px": {"type": "number", "description": "Distância entrada-stop em preço"},
+              "expire_bars": {"type": ["integer", "null"], "description": "Validade da limite em velas"},
+              "invalid": {"type": ["number", "null"], "description": "Se o fecho passar este preço, a limite é cancelada"},
+              "time_exit": {"type": "boolean", "description": "true = fecho por hora (ASIA)"},
+              "score": {"type": "integer", "minimum": 0, "maximum": 100},
+              "f": {
+                "type": "object",
+                "properties": {
+                  "atr": {"type": "number"},
+                  "atr_pct": {"type": ["number", "null"]},
+                  "htf": {"enum": [-1, 0, 1]},
+                  "d1": {"enum": [-1, 0, 1]},
+                  "sess": {"enum": [0, 1, 2, 3, 4]},
+                  "kz": {"type": "boolean"},
+                  "pd": {"type": ["number", "null"]},
+                  "ema_dist": {"type": ["number", "null"]},
+                  "risk_atr": {"type": "number"},
+                  "sweep": {"type": "boolean"},
+                  "disp": {"type": "boolean"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"event": {"const": "cancel"}}},
+          "then": {"required": ["reason"], "properties": {"reason": {"enum": ["expirou", "invalidado", "sexta", "limite diário", "fora da janela", "substituído"]}}}
+        },
+        {
+          "if": {"properties": {"event": {"const": "move_sl"}}},
+          "then": {"required": ["sl", "reason"], "properties": {"sl": {"type": "number"}, "reason": {"enum": ["BE", "TRAIL"]}}}
+        },
+        {
+          "if": {"properties": {"event": {"const": "close"}}},
+          "then": {"required": ["reason"], "properties": {"reason": {"enum": ["HORA", "TEMPO", "SEXTA"]}}}
+        },
+        {
+          "if": {"properties": {"event": {"const": "closed"}}},
+          "then": {"required": ["pnl", "r"], "properties": {"pnl": {"type": "number"}, "r": {"type": ["number", "null"]}}}
+        }
+      ]
+    }
+  }
+}
