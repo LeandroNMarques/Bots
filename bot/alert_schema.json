@@ -1,0 +1,406 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nunoforex-smc-lab/alert-v4",
+  "title": "NunoForex SMC Lab v4 - mensagem de alerta",
+  "type": "object",
+  "required": [
+    "v",
+    "key",
+    "source",
+    "symbol",
+    "tickerid",
+    "tf",
+    "time",
+    "price",
+    "events"
+  ],
+  "properties": {
+    "v": {
+      "const": 4
+    },
+    "key": {
+      "type": "string",
+      "description": "Chave definida nos inputs; o bot rejeita se não coincidir"
+    },
+    "source": {
+      "type": "string"
+    },
+    "symbol": {
+      "type": "string"
+    },
+    "tickerid": {
+      "type": "string"
+    },
+    "tf": {
+      "type": "string",
+      "description": "Timeframe do gráfico (ex.: 5, 15, 60)"
+    },
+    "time": {
+      "type": "integer",
+      "description": "Fecho da vela em ms UNIX"
+    },
+    "price": {
+      "type": "number"
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": [
+        "event",
+        "id"
+      ],
+      "properties": {
+        "event": {
+          "enum": [
+            "entry",
+            "cancel",
+            "move_sl",
+            "tp",
+            "close",
+            "closed"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "description": "ID único do trade: 'SETUP C|V #n'"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "entry"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "setup",
+              "grade",
+              "side",
+              "order",
+              "entry",
+              "sl",
+              "tps",
+              "tps_qty",
+              "qty",
+              "risk_pct",
+              "risk_px",
+              "expire_bars",
+              "invalid",
+              "time_exit",
+              "f"
+            ],
+            "properties": {
+              "setup": {
+                "enum": [
+                  "OB",
+                  "FVG",
+                  "RETESTE",
+                  "SWEEP",
+                  "DUPLO",
+                  "ASIA"
+                ]
+              },
+              "side": {
+                "enum": [
+                  "buy",
+                  "sell"
+                ]
+              },
+              "order": {
+                "enum": [
+                  "limit",
+                  "market"
+                ]
+              },
+              "entry": {
+                "type": "number"
+              },
+              "sl": {
+                "type": "number"
+              },
+              "qty": {
+                "type": "number",
+                "description": "Quantidade do backtest; o bot recalcula com o saldo real"
+              },
+              "risk_pct": {
+                "type": "number"
+              },
+              "risk_px": {
+                "type": "number",
+                "description": "Distância entrada-stop em preço"
+              },
+              "expire_bars": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "Validade da limite em velas"
+              },
+              "invalid": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "Se o fecho passar este preço, a limite é cancelada"
+              },
+              "time_exit": {
+                "type": "boolean",
+                "description": "true = fecho por hora (ASIA)"
+              },
+              "f": {
+                "type": "object",
+                "properties": {
+                  "atr": {
+                    "type": "number"
+                  },
+                  "atr_pct": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "htf": {
+                    "enum": [
+                      -1,
+                      0,
+                      1
+                    ]
+                  },
+                  "d1": {
+                    "enum": [
+                      -1,
+                      0,
+                      1
+                    ]
+                  },
+                  "sess": {
+                    "enum": [
+                      0,
+                      1,
+                      2,
+                      3,
+                      4
+                    ]
+                  },
+                  "pd": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "ema_dist": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "risk_atr": {
+                    "type": "number"
+                  },
+                  "sweep": {
+                    "type": "boolean"
+                  },
+                  "disp_x": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "description": "Maior corpo do impulso (ou da vela de entrada) em ATR"
+                  },
+                  "bos": {
+                    "enum": [
+                      -1,
+                      0,
+                      1
+                    ],
+                    "description": "Direção do último BOS no timeframe do gráfico"
+                  },
+                  "rsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "conf": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "description": "Pontos de confluência a favor (0–12)"
+                  }
+                }
+              },
+              "tps": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                },
+                "description": "Preços TP1..TPn (vazio no ASIA, que fecha por hora)"
+              },
+              "tps_qty": {
+                "type": "array",
+                "maxItems": 4,
+                "items": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "description": "Quantidade a fechar em cada TP; null = o resto (último TP)"
+              },
+              "grade": {
+                "enum": [
+                  "A+",
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "description": "Nota da entrada pelos 12 pontos de confluência (a v5 não envia este campo)"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "cancel"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "enum": [
+                  "expirou",
+                  "invalidado",
+                  "fora da janela",
+                  "limite diário",
+                  "sexta",
+                  "notícias",
+                  "horário",
+                  "tendência",
+                  "substituído"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "move_sl"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sl",
+              "reason"
+            ],
+            "properties": {
+              "sl": {
+                "type": "number"
+              },
+              "reason": {
+                "enum": [
+                  "BE",
+                  "TRAIL"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "tp"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "n",
+              "price"
+            ],
+            "properties": {
+              "n": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "price": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "close"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reason"
+            ],
+            "properties": {
+              "reason": {
+                "enum": [
+                  "HORA",
+                  "TEMPO",
+                  "SEXTA"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event": {
+                "const": "closed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "pnl",
+              "r"
+            ],
+            "properties": {
+              "pnl": {
+                "type": "number"
+              },
+              "r": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

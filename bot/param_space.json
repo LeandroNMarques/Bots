@@ -1,0 +1,944 @@
+{
+  "strategy": "NunoForex SMC Lab v9",
+  "pine_file": "tradingview/NunoForex_SMC_Lab_v9.pine",
+  "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
+  "inputs": [
+    {
+      "var": "sOB",
+      "title": "OB · order block de alta probabilidade",
+      "group": "① Setups a testar (liga um de cada vez para os comparar)",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "sFVG",
+      "title": "FVG · pullback ao fair value gap",
+      "group": "① Setups a testar (liga um de cada vez para os comparar)",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "sRET",
+      "title": "RETESTE · nível quebrado testado pelo outro lado",
+      "group": "① Setups a testar (liga um de cada vez para os comparar)",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "sSWP",
+      "title": "SWEEP · sweep de liquidez + CHoCH + FVG",
+      "group": "① Setups a testar (liga um de cada vez para os comparar)",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "sDB",
+      "title": "DUPLO · duplo fundo / duplo topo",
+      "group": "① Setups a testar (liga um de cada vez para os comparar)",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "sASIA",
+      "title": "ASIA · quebra do range asiático em Londres",
+      "group": "① Setups a testar (liga um de cada vez para os comparar)",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "entryModeIn",
+      "title": "Modo de entrada nas zonas",
+      "group": "② Regras das zonas e do impulso",
+      "type": "string",
+      "default": "POI: entrar no toque com confluência forte",
+      "options": [
+        "POI: entrar no toque com confluência forte",
+        "Ordem limite logo no sinal"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "poiMinIn",
+      "title": "POI: confluência mínima para entrar",
+      "group": "② Regras das zonas e do impulso",
+      "type": "string",
+      "default": "A ou melhor",
+      "options": [
+        "Só A+",
+        "A ou melhor",
+        "B ou melhor"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "poiReactIn",
+      "title": "POI: exigir vela de reação (fecho de volta acima da entrada nas compras, abaixo nas vendas)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "poiWinIn",
+      "title": "POI: velas para confirmar depois de tocar a entrada",
+      "group": "② Regras das zonas e do impulso",
+      "type": "int",
+      "default": 3,
+      "optimize": true,
+      "search": {
+        "min": 1,
+        "max": 6,
+        "step": 1
+      }
+    },
+    {
+      "var": "obFvgIn",
+      "title": "Exigir FVG (imbalance) no impulso",
+      "group": "② Regras das zonas e do impulso",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "obSwpIn",
+      "title": "Exigir sweep de liquidez antes do impulso",
+      "group": "② Regras das zonas e do impulso",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "obEntryIn",
+      "title": "Entrada na OB",
+      "group": "② Regras das zonas e do impulso",
+      "type": "string",
+      "default": "Auto: 50% se a OB for larga",
+      "options": [
+        "Auto: 50% se a OB for larga",
+        "Borda (proximal)",
+        "50% (mean threshold)"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "obWideIn",
+      "title": "OB larga a partir de (× ATR)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 1.0,
+      "optimize": true,
+      "search": {
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.25
+      }
+    },
+    {
+      "var": "fvgEntryIn",
+      "title": "Entrada no FVG (FVG e SWEEP)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "string",
+      "default": "Auto: 50% se o FVG for largo",
+      "options": [
+        "Auto: 50% se o FVG for largo",
+        "Borda",
+        "50% (CE)"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "fvgWideIn",
+      "title": "FVG largo a partir de (× ATR)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 1.0,
+      "optimize": true,
+      "search": {
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.25
+      }
+    },
+    {
+      "var": "fvgDirIn",
+      "title": "FVG: vela do meio no sentido do movimento (deslocamento)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "zoneDiscIn",
+      "title": "Só negociar zonas em discount (compras) / premium (vendas) do impulso",
+      "group": "② Regras das zonas e do impulso",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "fvgMinIn",
+      "title": "Tamanho mínimo do FVG (× ATR)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 0.2,
+      "optimize": true,
+      "search": {
+        "min": 0.1,
+        "max": 0.5,
+        "step": 0.05
+      }
+    },
+    {
+      "var": "retOffIn",
+      "title": "RETESTE: entrada acima do nível (× ATR, 0 = no nível)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 0.0,
+      "optimize": true,
+      "search": {
+        "min": 0.0,
+        "max": 0.3,
+        "step": 0.05
+      }
+    },
+    {
+      "var": "retSlIn",
+      "title": "RETESTE: stop do outro lado do nível (× ATR)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 1.0,
+      "optimize": true,
+      "search": {
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.25
+      }
+    },
+    {
+      "var": "dispIn",
+      "title": "Deslocamento: corpo mínimo da vela de impulso (× ATR)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 1.2,
+      "optimize": true,
+      "search": {
+        "min": 0.8,
+        "max": 2.0,
+        "step": 0.2
+      }
+    },
+    {
+      "var": "dispReqIn",
+      "title": "Exigir deslocamento em todos os setups",
+      "group": "② Regras das zonas e do impulso",
+      "type": "bool",
+      "default": false,
+      "optimize": true
+    },
+    {
+      "var": "trendIn",
+      "title": "Tendência",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "string",
+      "default": "Nenhum",
+      "options": [
+        "Nenhum",
+        "EMA 200 do gráfico",
+        "EMA 10 diária",
+        "Estrutura HTF (BOS)"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "htfIn",
+      "title": "Timeframe superior (estrutura HTF)",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "timeframe",
+      "default": "240",
+      "optimize": true,
+      "search": {
+        "values": [
+          "60",
+          "240",
+          "D"
+        ]
+      }
+    },
+    {
+      "var": "htfLenIn",
+      "title": "Swings do HTF (velas de cada lado)",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "int",
+      "default": 3,
+      "optimize": true,
+      "search": {
+        "min": 2,
+        "max": 5,
+        "step": 1
+      }
+    },
+    {
+      "var": "sessIn",
+      "title": "Horário",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "string",
+      "default": "Nenhum",
+      "options": [
+        "Nenhum",
+        "Killzones (Londres 02–05h e NY 07–10h, hora de NY)",
+        "Londres + Nova Iorque (02–12h de NY)"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "pdIn",
+      "title": "Premium / Discount: comprar só abaixo de 50% do dealing range, vender só acima",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "bool",
+      "default": false,
+      "optimize": true
+    },
+    {
+      "var": "dirIn",
+      "title": "Direção",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "string",
+      "default": "Ambos",
+      "options": [
+        "Ambos",
+        "Só compras",
+        "Só vendas"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "asiaTrendIn",
+      "title": "ASIA: exigir tendência diária e filtro de exaustão",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "volIn",
+      "title": "Filtro de volatilidade (percentil do ATR nas últimas 250 velas)",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "bool",
+      "default": false,
+      "optimize": true
+    },
+    {
+      "var": "volLoIn",
+      "title": "Percentil mínimo",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "int",
+      "default": 10,
+      "optimize": true,
+      "search": {
+        "min": 0,
+        "max": 30,
+        "step": 10
+      }
+    },
+    {
+      "var": "volHiIn",
+      "title": "máximo",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "int",
+      "default": 95,
+      "optimize": true,
+      "search": {
+        "min": 80,
+        "max": 100,
+        "step": 5
+      }
+    },
+    {
+      "var": "minGradeIn",
+      "title": "Qualidade mínima da entrada",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "string",
+      "default": "Todas",
+      "options": [
+        "Todas",
+        "B ou melhor",
+        "A ou melhor",
+        "Só A+"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "pendModeIn",
+      "title": "Novo sinal com uma ordem pendente",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "string",
+      "default": "Manter a pendente (só um sinal contrário a substitui)",
+      "options": [
+        "Manter a pendente (só um sinal contrário a substitui)",
+        "Substituir sempre"
+      ],
+      "optimize": false
+    },
+    {
+      "var": "winIn",
+      "title": "Limitar as entradas a uma janela de datas",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "bool",
+      "default": false,
+      "optimize": false
+    },
+    {
+      "var": "fromIn",
+      "title": "Desde",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "time",
+      "default": "timestamp(\"01 Jan 2020 00:00 +0000\")",
+      "optimize": false
+    },
+    {
+      "var": "toIn",
+      "title": "Até",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "time",
+      "default": "timestamp(\"31 Dec 2099 00:00 +0000\")",
+      "optimize": false
+    },
+    {
+      "var": "newsIn",
+      "title": "Bloquear entradas nas janelas de notícias (hora de NY)",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "bool",
+      "default": false,
+      "optimize": true
+    },
+    {
+      "var": "news1In",
+      "title": "Janela 1",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "session",
+      "default": "0815-0845",
+      "optimize": false
+    },
+    {
+      "var": "news2In",
+      "title": "Janela 2",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "session",
+      "default": "0945-1015",
+      "optimize": false
+    },
+    {
+      "var": "friIn",
+      "title": "Sexta: sem entradas após 12h de NY e fechar tudo às 16h de NY",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "bool",
+      "default": false,
+      "optimize": true
+    },
+    {
+      "var": "maxTrIn",
+      "title": "Máx. trades por dia (0 = sem limite)",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "int",
+      "default": 0,
+      "optimize": true,
+      "search": {
+        "min": 0,
+        "max": 4,
+        "step": 1
+      }
+    },
+    {
+      "var": "maxDayLossIn",
+      "title": "Perda máxima diária em % (0 = sem limite)",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "float",
+      "default": 0.0,
+      "optimize": true,
+      "search": {
+        "min": 0,
+        "max": 4,
+        "step": 1
+      }
+    },
+    {
+      "var": "maxStreakIn",
+      "title": "Parar o dia após N perdas seguidas (0 = nunca)",
+      "group": "④ Proteções da conta e do calendário",
+      "type": "int",
+      "default": 0,
+      "optimize": true,
+      "search": {
+        "min": 0,
+        "max": 3,
+        "step": 1
+      }
+    },
+    {
+      "var": "riskIn",
+      "title": "Risco por trade (% do capital)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 1.0,
+      "optimize": false
+    },
+    {
+      "var": "nTpIn",
+      "title": "Número de alvos (TP)",
+      "group": "⑤ Risco e saídas",
+      "type": "int",
+      "default": 1,
+      "optimize": true,
+      "search": {
+        "min": 1,
+        "max": 4,
+        "step": 1
+      }
+    },
+    {
+      "var": "tp1RIn",
+      "title": "TP1 (R)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 2.0,
+      "optimize": true,
+      "search": {
+        "min": 1.0,
+        "max": 4.0,
+        "step": 0.5
+      }
+    },
+    {
+      "var": "tp1PIn",
+      "title": "% a fechar",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 50.0,
+      "optimize": true,
+      "search": {
+        "min": 25,
+        "max": 75,
+        "step": 25
+      }
+    },
+    {
+      "var": "tp2RIn",
+      "title": "TP2 (R)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 3.0,
+      "optimize": true,
+      "search": {
+        "min": 2.0,
+        "max": 5.0,
+        "step": 0.5
+      }
+    },
+    {
+      "var": "tp2PIn",
+      "title": "% a fechar",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 25.0,
+      "optimize": true,
+      "search": {
+        "min": 10,
+        "max": 50,
+        "step": 10
+      }
+    },
+    {
+      "var": "tp3RIn",
+      "title": "TP3 (R)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 4.0,
+      "optimize": true,
+      "search": {
+        "min": 3.0,
+        "max": 6.0,
+        "step": 0.5
+      }
+    },
+    {
+      "var": "tp3PIn",
+      "title": "% a fechar",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 15.0,
+      "optimize": true,
+      "search": {
+        "min": 10,
+        "max": 50,
+        "step": 10
+      }
+    },
+    {
+      "var": "tp4RIn",
+      "title": "TP4 (R) · fecha o resto",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 5.0,
+      "optimize": true,
+      "search": {
+        "min": 4.0,
+        "max": 8.0,
+        "step": 1.0
+      }
+    },
+    {
+      "var": "beTp1In",
+      "title": "Com 2+ alvos: depois do TP1, mover o stop para a entrada",
+      "group": "⑤ Risco e saídas",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "beIn",
+      "title": "Mover o stop para a entrada ao atingir X R",
+      "group": "⑤ Risco e saídas",
+      "type": "bool",
+      "default": false,
+      "optimize": true
+    },
+    {
+      "var": "beRIn",
+      "title": "X (em R)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 1.0,
+      "optimize": true,
+      "search": {
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.25
+      }
+    },
+    {
+      "var": "trailIn",
+      "title": "Trailing stop",
+      "group": "⑤ Risco e saídas",
+      "type": "string",
+      "default": "Nenhum",
+      "options": [
+        "Nenhum",
+        "ATR",
+        "Estrutura (swing interno)"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "trailStartIn",
+      "title": "Trailing ativa a partir de (R)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 1.5,
+      "optimize": true,
+      "search": {
+        "min": 1.0,
+        "max": 3.0,
+        "step": 0.5
+      }
+    },
+    {
+      "var": "trailAtrIn",
+      "title": "Distância do trailing ATR (× ATR)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 2.0,
+      "optimize": true,
+      "search": {
+        "min": 1.0,
+        "max": 4.0,
+        "step": 0.5
+      }
+    },
+    {
+      "var": "timeStopIn",
+      "title": "Fecho por tempo: máx. velas no trade (0 = desligado)",
+      "group": "⑤ Risco e saídas",
+      "type": "int",
+      "default": 0,
+      "optimize": true,
+      "search": {
+        "min": 0,
+        "max": 96,
+        "step": 12
+      }
+    },
+    {
+      "var": "bufIn",
+      "title": "Margem do stop (× ATR)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 0.2,
+      "optimize": true,
+      "search": {
+        "min": 0.0,
+        "max": 0.5,
+        "step": 0.05
+      }
+    },
+    {
+      "var": "minRiskIn",
+      "title": "Stop mínimo (× ATR)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 0.3,
+      "optimize": true,
+      "search": {
+        "min": 0.2,
+        "max": 1.0,
+        "step": 0.1
+      }
+    },
+    {
+      "var": "maxRiskIn",
+      "title": "Stop máximo (× ATR)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 6.0,
+      "optimize": true,
+      "search": {
+        "min": 3.0,
+        "max": 8.0,
+        "step": 1.0
+      }
+    },
+    {
+      "var": "swingIn",
+      "title": "Tamanho dos swings (velas de cada lado)",
+      "group": "⑤ Risco e saídas",
+      "type": "int",
+      "default": 5,
+      "optimize": true,
+      "search": {
+        "min": 3,
+        "max": 10,
+        "step": 1
+      }
+    },
+    {
+      "var": "intLenIn",
+      "title": "Tamanho dos swings internos (CHoCH)",
+      "group": "⑤ Risco e saídas",
+      "type": "int",
+      "default": 3,
+      "optimize": true,
+      "search": {
+        "min": 2,
+        "max": 5,
+        "step": 1
+      }
+    },
+    {
+      "var": "tolEqIn",
+      "title": "Tolerância de fundos/topos iguais (× ATR)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 0.25,
+      "optimize": true,
+      "search": {
+        "min": 0.1,
+        "max": 0.5,
+        "step": 0.05
+      }
+    },
+    {
+      "var": "expIn",
+      "title": "Validade de uma ordem pendente (velas)",
+      "group": "⑤ Risco e saídas",
+      "type": "int",
+      "default": 30,
+      "optimize": true,
+      "search": {
+        "min": 10,
+        "max": 60,
+        "step": 10
+      }
+    },
+    {
+      "var": "qtyStepIn",
+      "title": "Passo da quantidade (0 = automático)",
+      "group": "⑤ Risco e saídas",
+      "type": "float",
+      "default": 0.0,
+      "optimize": false
+    },
+    {
+      "var": "alertFmtIn",
+      "title": "Formato do alerta",
+      "group": "⑥ Bot e alertas",
+      "type": "string",
+      "default": "JSON (bot)",
+      "options": [
+        "JSON (bot)",
+        "Texto"
+      ],
+      "optimize": false
+    },
+    {
+      "var": "botKeyIn",
+      "title": "Chave do bot (segue no JSON para autenticar o webhook)",
+      "group": "⑥ Bot e alertas",
+      "type": "string",
+      "default": "",
+      "optimize": false
+    },
+    {
+      "var": "showZones",
+      "title": "Mostrar zonas OB / FVG / nível de reteste",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "showObAll",
+      "title": "Todas as OB como POI (também sem sweep, de continuação)",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "showFvgAll",
+      "title": "Todos os FVG como POI",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "showSwIn",
+      "title": "Marcar liquidity sweeps (SSL / BSL) — desaparecem com a validade das zonas",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "maxPoiIn",
+      "title": "Máximo de POI por lado (os mais importantes e mais recentes)",
+      "group": "⑦ Visual",
+      "type": "int",
+      "default": 3,
+      "optimize": false
+    },
+    {
+      "var": "zoneLifeIn",
+      "title": "As zonas desaparecem ao fim de (velas)",
+      "group": "⑦ Visual",
+      "type": "int",
+      "default": 48,
+      "optimize": false
+    },
+    {
+      "var": "aheadHIn",
+      "title": "Projetar as zonas à frente do preço (horas)",
+      "group": "⑦ Visual",
+      "type": "float",
+      "default": 3.0,
+      "optimize": false
+    },
+    {
+      "var": "showTrades",
+      "title": "Caixas risco / alvo das ordens",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "showExits",
+      "title": "Bolinha amarela nos TP / SL atingidos (pips e valor)",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "pipIn",
+      "title": "Valor de 1 pip (0 = automático)",
+      "group": "⑦ Visual",
+      "type": "float",
+      "default": 0.0,
+      "optimize": false
+    },
+    {
+      "var": "showPdIn",
+      "title": "Coluna Premium / Discount à frente do preço",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "pdOffIn",
+      "title": "Distância da coluna ao preço (velas)",
+      "group": "⑦ Visual",
+      "type": "int",
+      "default": 3,
+      "optimize": false
+    },
+    {
+      "var": "showLvl",
+      "title": "Mostrar o stop ativo (BE / trailing)",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "showConfIn",
+      "title": "Painel de confluências",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "showSessIn",
+      "title": "Sessões no painel",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "confPosIn",
+      "title": "Posição do painel",
+      "group": "⑦ Visual",
+      "type": "string",
+      "default": "Superior direito",
+      "options": [
+        "Superior direito",
+        "Superior esquerdo",
+        "Inferior direito",
+        "Inferior esquerdo",
+        "Meio à direita"
+      ],
+      "optimize": false
+    },
+    {
+      "var": "confSizeIn",
+      "title": "Tamanho do texto do painel",
+      "group": "⑦ Visual",
+      "type": "string",
+      "default": "Pequeno",
+      "options": [
+        "Muito pequeno",
+        "Pequeno",
+        "Normal"
+      ],
+      "optimize": false
+    }
+  ]
+}
