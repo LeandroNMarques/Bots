@@ -1,6 +1,6 @@
 //@version=6
 // ══════════════════════════════════════════════════════════════════════════
-//  NunoForex SMC Lab — v6.0 (2026-10-14)
+//  NunoForex SMC Lab — v6.1 (2026-10-14)
 //  ESTRATÉGIA SMC multi-ativo (desenhada para o ouro) e motor de sinais do bot.
 //
 //  Setups:
@@ -12,6 +12,9 @@
 //   DUPLO    Duplo fundo / duplo topo com quebra da linha de pescoço.
 //   ASIA     Quebra do range asiático em Londres a favor da tendência diária.
 //
+//  v6.1:
+//   • Corrige o painel e a coluna P/D que não apareciam com o mercado aberto
+//     (tempo real): passam a ser desenhados também na última vela fechada.
 //  v6:
 //   • Painel compacto só de confluências (12 pontos) com a nota da entrada
 //     para COMPRA e VENDA: A+ / A / B / C. Posição e tamanho configuráveis.
@@ -44,7 +47,7 @@
 //
 //  © NunoForex
 // ══════════════════════════════════════════════════════════════════════════
-strategy("NunoForex SMC Lab v6", shorttitle = "NF SMC Lab v6", overlay = true, initial_capital = 10000, default_qty_type = strategy.fixed, default_qty_value = 1, commission_type = strategy.commission.percent, commission_value = 0, slippage = 0, pyramiding = 0, margin_long = 0, margin_short = 0, process_orders_on_close = true, calc_on_every_tick = false, max_bars_back = 500, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500)
+strategy("NunoForex SMC Lab v6.1", shorttitle = "NF SMC Lab v6.1", overlay = true, initial_capital = 10000, default_qty_type = strategy.fixed, default_qty_value = 1, commission_type = strategy.commission.percent, commission_value = 0, slippage = 0, pyramiding = 0, margin_long = 0, margin_short = 0, process_orders_on_close = true, calc_on_every_tick = false, max_bars_back = 500, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500)
 
 // ═════════════════════════════ DEFINIÇÕES ═════════════════════════════
 G1 = "① Setups a testar (liga um de cada vez para os comparar)"
@@ -1094,13 +1097,19 @@ plot(sessCode, "f_sess", display = display.data_window)
 plot(dayPnl, "f_day_pnl", display = display.data_window)
 
 // ═════════════════════════════ PAINEL ═════════════════════════════
+// Desenho do painel e da coluna P/D: na última vela do gráfico OU na última vela fechada.
+// Com o mercado aberto, a estratégia (calc_on_every_tick = false) só calcula a vela em formação
+// quando ela fecha; sem 'islastconfirmedhistory' nada era desenhado ao abrir o gráfico em tempo real
+// (só aparecia em replay ou com o mercado fechado — por isso "funcionava" no ouro em replay e não no EURUSD).
+bool drawNow = barstate.islast or barstate.islastconfirmedhistory
+
 // ── coluna Premium / Discount à frente do preço (dealing range atual)
 var box   pdBoxP = na
 var box   pdBoxD = na
 var line  pdEqLn = na
 var label pdLbP  = na
 var label pdLbD  = na
-if barstate.islast
+if drawNow
     if not na(pdBoxP)
         pdBoxP.delete()
         pdBoxD.delete()
@@ -1132,7 +1141,7 @@ f_c(table t, int r, string a, string b, int d, string fs) =>
 confPos = confPosIn == "Superior esquerdo" ? position.top_left : confPosIn == "Inferior direito" ? position.bottom_right : confPosIn == "Inferior esquerdo" ? position.bottom_left : confPosIn == "Meio à direita" ? position.middle_right : position.top_right
 confFs  = confSizeIn == "Muito pequeno" ? size.tiny : confSizeIn == "Normal" ? size.normal : size.small
 var table conf = table.new(confPos, 2, 16, bgcolor = color.new(#131722, 10), frame_color = color.new(#B8860B, 40), frame_width = 1, border_color = color.new(color.gray, 85), border_width = 1)
-if barstate.islast and showConfIn
+if drawNow and showConfIn
     // nota ao vivo para os dois lados (a zona conta se o preço estiver dentro de uma zona desse lado)
     [nB, gB] = f_grade(1, pdNow, inBullZ)
     [nS, gS] = f_grade(-1, pdNow, inBearZ)

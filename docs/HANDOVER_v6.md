@@ -15,10 +15,9 @@
 | Backtest com números | ❌ Não há resultados validados de nenhuma versão |
 | Bot (fase 2) | Contrato pronto (alertas JSON, esquema, espaço de parâmetros) e réplica Python das regras-chave. Não há recetor nem execução |
 
-### Problema em aberto
-**A tabela não aparecia no EURUSD na v5 (só em XAU/XAG).** A causa não foi confirmada. O único código que muda por símbolo é o cálculo do pip (`pipSz`), que não gera erro. Hipóteses:
-1. Outra tabela no mesmo canto: o Nuno tem o indicador **Killzones** no gráfico. A v6 tem *⑦ Visual → Posição do painel*.
-2. Erro de execução: aparece um "!" vermelho junto ao nome do indicador. **Pedir ao Nuno o texto exato.**
+### Tabela que só aparecia no ouro/prata: resolvido na v6.1
+**Causa:** o painel e a coluna P/D só eram desenhados com `barstate.islast`. Com o mercado aberto, a estratégia (`calc_on_every_tick = false`) não calcula a vela em formação até ela fechar. A última vela calculada era a última fechada, onde `islast` é falso, e nada era desenhado. O ouro/prata foram vistos em **replay** (sem vela em formação), daí parecer depender do ativo.
+**Correção:** desenhar também com `barstate.islastconfirmedhistory` (`drawNow`). A mudança de posição da v6 não tinha relação com o problema.
 
 ### Pedido do Nuno que deu origem à v6
 | Pedido | Implementado | Por validar |
@@ -38,7 +37,7 @@
 | v3 | `8d9b07a` | Remove OCO e TRIANGULO e o score. Filtros cancelam a ordem pendente. Só desenha o que deu ordem |
 | v4 | `95a88f3` | RETESTE no toque, zonas com validade, até 4 TP, bolinhas TP/SL |
 | v5 | `0eec682` | Multi-ativo (corrige a comissão do ouro que dava −223 545 no EURUSD), FVG com deslocamento, entrada adaptativa, discount do impulso, coluna P/D |
-| v6 | `1282fbb` | Painel compacto de confluências com nota A+/A/B/C, ★ A+, filtro de qualidade, BOS vs CHoCH, RSI e OTE |
+| v6 / v6.1 | `1282fbb` + correção do painel | Painel compacto de confluências com nota A+/A/B/C, ★ A+, filtro de qualidade, BOS vs CHoCH, RSI e OTE |
 
 **Lições das iterações com o Nuno:**
 - Quer **fiabilidade visual**: cada desenho tem de corresponder exatamente à lógica.
@@ -161,7 +160,7 @@ Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json`.
 4. `table.new` com uma posição vinda de um input.
 
 **Comportamento**
-1. Tabela no EURUSD (ver secção 1).
+1. Painel em tempo real: confirmar no EURUSD com o mercado aberto que aparece logo ao carregar (correção v6.1).
 2. Saídas parciais: confirmar as quantidades na Lista de Trades.
 3. Com todos os setups ligados, o RETESTE quase não dispara (prioridade e ordem pendente). Avalia-se sozinho.
 4. O filtro "discount do impulso" (ligado) reduz os trades de FVG/SWEEP. Comparar ligado e desligado.
@@ -172,7 +171,7 @@ Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json`.
 
 ## 9. Próximos passos
 
-1. **Carregar a v6 no TradingView** (XAUUSD e EURUSD). Se o painel não aparecer, mudar a posição e pedir o texto do "!".
+1. **Carregar a v6.1 no TradingView** (XAUUSD e EURUSD, com o mercado aberto e em replay) e confirmar o painel e a coluna P/D.
 2. **Backtest por setup**, com custos reais, M15 e M5, ≥ 2 anos. Descartar setups com menos de 30 trades.
 3. **Validar a nota:** para cada setup, comparar o filtro de qualidade mínima em "Todas", "A ou melhor" e "Só A+". Se as A+ forem melhores, tornar "A ou melhor" o padrão.
 4. Testar os filtros um a um e as saídas (1 TP 2R vs 2 TP + BE vs trailing).

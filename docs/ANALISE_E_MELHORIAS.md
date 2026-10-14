@@ -67,7 +67,7 @@ Em baixo: sessão, notícias, ATR em pips, distância em pips à liquidez acima/
 
 **Filtro:** *③ → Qualidade mínima da entrada* (Todas / B / A / Só A+). Testa "A ou melhor" e "Só A+" contra "Todas" em cada setup.
 
-**Se o painel não aparecer:** muda a posição em *⑦ Visual*. Outro indicador com tabela no mesmo canto (ex.: Killzones) tapa-o. Se aparecer um "!" vermelho junto ao nome do indicador, há um erro de execução; envia o texto dessa mensagem.
+**Painel que só aparecia no ouro/prata (corrigido na v6.1):** o painel era desenhado só na vela em formação, que a estratégia não calcula até fechar. Em tempo real (EURUSD no teu print) nada aparecia; em replay (ouro) aparecia. Agora é desenhado também na última vela fechada.
 
 ## 6. Prioridade e uma ordem de cada vez
 
