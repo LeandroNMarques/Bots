@@ -1,52 +1,74 @@
-# NunoForex SMC Lab v4: o que mudou e como ler o painel
+# NunoForex SMC Lab v5: o que mudou e como usar
 
-## 1. Correções da v4 (a partir dos testes em replay)
+## 1. Respostas diretas
 
-| Problema observado | Causa no código | Correção |
-|---|---|---|
-| O RETESTE entrava no **fecho** de uma vela de rejeição, depois do toque | A lógica esperava por um fecho acima do nível e entrava a mercado | **Ordem limite no nível quebrado**, colocada na vela da quebra (ou numa das 3 seguintes se nessa vela já houver OB/FVG). Enche no toque. Stop a X ATR do outro lado do nível |
-| Quase não apareciam OB | (1) Só se desenhava a OB que gerava ordem e passava os filtros. (2) **Qualquer sinal novo substituía a ordem OB pendente** antes de ela encher (as caixas "substituída") | Todas as OB / FVG / níveis que cumprem a definição são marcados. A ordem pendente **mantém-se**: só um sinal contrário a substitui (configurável em ④) |
-| As zonas ficavam no gráfico para sempre | — | Cada zona fica projetada **3 h à frente do preço** e desaparece ao fim de **48 velas** ou quando o preço fecha do outro lado (configurável em ⑦) |
-| Faltava ver os TP/SL atingidos | — | **Bolinha amarela** no preço de saída com o nome (TP1…TP4, SL, BE, TRAIL, HORA), os pips e o valor |
-| Só 1 alvo | — | **Até 4 TP** com a % a fechar em cada um (por defeito 1 TP a 2R). Com 2+ TP, o stop pode ir para a entrada depois do TP1 |
-| A tabela não aparecia | Não consegui confirmar a causa sem o TradingView. A suspeita é o `merge` / `clear` repetido a cada atualização, a parte mais frágil | Tabela reescrita sem `merge` nem `clear`, com as confluências **ao vivo** |
+**Os FVG são entre velas da mesma cor?** Não. Um FVG tem 3 velas. O gap fica entre o **pavio da 1.ª vela** e o **pavio da 3.ª vela**: na compra, o mínimo da 3.ª acima do máximo da 1.ª; na venda, o espelho. **A cor das velas 1 e 3 é indiferente.** O que conta é a **vela do meio**, que tem de ser uma vela de deslocamento no sentido do movimento. A v4 não verificava isto; a v5 verifica (opção "FVG: vela do meio no sentido do movimento", ligada por defeito). O 50% de um FVG chama-se *consequent encroachment* (CE). [LuxAlgo: Fair Value Gap](https://www.luxalgo.com/library/concept/fair-value-gap/) · [LuxAlgo: Consequent Encroachment](https://www.luxalgo.com/library/concept/consequent-encroachment.md) · [TradeZella: conceitos ICT](https://www.tradezella.com/learning-items/key-ict-concepts)
 
-**Marcadores "+16 / −16" e "TP −16":** não são do script, são os marcadores de trades do próprio TradingView (a quantidade de cada ordem). Para os desligar: *Definições do indicador → Estilo → desmarcar "Negociações no gráfico"* (Trades on chart). Ficam as nossas caixas e bolinhas.
+**OB largas:** o 50% de uma OB chama-se *mean threshold* e é a entrada usada quando a OB é grande ([ICT Order Block Pro](https://www.tradingview.com/script/oObsuObl-ICT-Order-Block-Pro/)). A v5 tem o modo **"Auto: 50% se a OB for larga"** (por defeito): OB com 1 ATR ou mais entra a 50%, OB fina entra na borda. Também há "Borda" e "50%" fixos, e o mesmo para o FVG (borda / CE / auto).
 
-## 2. Painel "Confluências agora"
+**O −223 545 (−2235 R) no EURUSD** era **custo**, não a estratégia. A comissão estava fixa em 0.175 por contrato (valor do ouro). No EURUSD, 1% de risco com 3 pips de stop dá cerca de 333 000 unidades, e 333 000 × 0.175 × 2 dá mais de 100 000 por trade. Corrigido: o script vem com comissão 0 e **defines o custo de cada ativo nas Propriedades**. O teste `test_qty_and_old_commission_bug` reproduz este cálculo.
 
-Para **o preço atual**, o painel indica se cada fator favorece uma **compra** ou uma **venda**:
+## 2. Erros de conceito SMC corrigidos ("entradas fora dos sítios")
 
-| Linha | O que mede | Compra ✔ | Venda ✔ |
+| # | Erro | Efeito | Correção v5 |
 |---|---|---|---|
-| Estrutura HTF (4H) | Último BOS no timeframe superior | alta | baixa |
-| Último BOS (gráfico) | Direção da última quebra de estrutura no teu timeframe | alta | baixa |
-| Tendência D1 | Fecho de ontem vs EMA 10 diária | alta | baixa |
-| Premium / Discount | Posição do preço no último swing | discount (< 50%) | premium (> 50%) |
-| Liquidez varrida | SSL varrida (à espera de CHoCH para cima) / BSL varrida | SSL | BSL |
-| Preço numa zona | O preço está dentro de uma OB / FVG ativa | zona de compra | zona de venda |
-| Sessão | Killzone de Londres ou NY | ambos | ambos |
-| Notícias | Fora das janelas de notícias | ambos | ambos |
-| Volatilidade | ATR dentro do percentil definido | ambos | ambos |
-| **A favor** | Quantos dos 9 pontos favorecem cada lado | | |
+| 1 | FVG aceite com qualquer vela do meio | FVG "falsos" em velas de indecisão, entradas em zonas sem deslocamento | Vela do meio tem de fechar no sentido do movimento |
+| 2 | Zonas negociadas em qualquer ponto do impulso | Compras em FVG no topo do impulso (em premium), muitas vezes a meio do movimento | A entrada tem de ficar em **discount do impulso que criou a zona** (premium nas vendas). É a regra base de ICT/SMC |
+| 3 | Premium/Discount medido entre o último swing alto e o último swing baixo | Depois de um BOS, o "último swing alto" fica abaixo do preço e o 50% fica sem sentido | Medido no **dealing range**: do extremo do impulso que fez o último BOS até ao extremo atual, alargando com novos máximos e mínimos |
+| 4 | OB larga: entrada na borda | Stop enorme ou entrada cedo demais | Entrada Auto a 50% (mean threshold) |
+| 5 | OB com mais de 2 ATR usava só o corpo, regra arbitrária | Zonas cortadas | Removido; a OB larga é tratada pelo modo Auto |
+| 6 | Zona tocada continuava igual | Não se via que a zona já tinha sido usada | Zona **mitigada** fica esbatida (o trade só usa o 1.º toque) |
+| 7 | Comissão e quantidade fixas do ouro | Resultados absurdos noutros ativos, cripto sempre recusada | Comissão 0, pip e passo de quantidade automáticos |
 
-Em baixo, o painel mostra também:
-- **Liquidez acima / abaixo:** o swing ou PDH/PDL mais próximo, com a distância em $ e em ATR. São os alvos naturais e os obstáculos.
-- **Ordem:** a ordem atual (pendente, aberta com o R ao vivo e o tipo de stop, fechada ou cancelada com o motivo), com entrada, stop, risco e os TP (✔ nos já atingidos).
-- **Hoje:** trades do dia, PnL e se o dia está bloqueado.
+## 3. Multi-ativo
 
-O painel *Resultados por setup* (trades, % ganhas, PF, lucro e R por trade) continua disponível em *⑦ Visual → Painel*.
+- **Pip automático:** forex = 10 ticks (EURUSD 0.0001, USDJPY 0.01), ouro 0.1, prata 0.01, outros 1 tick. Pode ser definido à mão.
+- **Quantidade:** passo automático (cripto 0.0001, resto 1 unidade).
+- **Custos:** comissão e slippage nas Propriedades, por ativo.
+- **Horários:** as killzones de Londres/NY e as notícias dos EUA servem para ouro, forex, índices dos EUA e cripto. O ASIA foi pensado para o ouro; noutros ativos, mede antes de o usar.
 
-## 3. Prioridade dos setups
+## 4. No gráfico
 
-Na mesma quebra de estrutura, a prioridade é OB > SWEEP > FVG > RETESTE. Com uma ordem pendente no mesmo sentido, os sinais seguintes são ignorados. Por isso, com todos os setups ligados, o RETESTE só entra quando a quebra não deixou OB/FVG válidos. **Para medir um setup, liga só esse.**
+- **Coluna Premium / Discount** à frente do preço: a vermelho em cima o PREMIUM ("procurar vendas"), a verde em baixo o DISCOUNT ("procurar compras"), e a linha branca do equilíbrio a 50%. Mostra o dealing range atual com os preços dos extremos.
+- **Zonas** OB / FVG / sweep + FVG / nível quebrado: projetadas 3 h à frente, esbatidas depois de tocadas, e apagadas ao fim de 48 velas ou quando o preço fecha do outro lado.
+- **Caixas risco/alvo** de cada ordem (cinzentas se canceladas) e **bolinha amarela** em cada TP/SL com pips e valor.
 
-## 4. Método de teste
+## 5. Painel de confluências (canto superior direito)
 
-1. Um setup de cada vez, M15 e M5, pelo menos 2 anos. Descarta setups com menos de 30 trades.
-2. Para os que ficarem, liga um filtro de cada vez (killzone, estrutura HTF, P/D, volatilidade) e compara o R/trade no painel *Resultados por setup*.
-3. Saídas: 1 TP a 2R contra 2 TP (50% a 1R + resto a 3R com BE) contra trailing.
-4. Walk-forward: otimiza em 2022–2024 e valida em 2025–2026 sem mexer em nada.
-5. Forward test em demo pelos alertas JSON antes de dinheiro real.
+| Ponto | Compra ✔ | Venda ✔ |
+|---|---|---|
+| Estrutura HTF (4H) | alta | baixa |
+| Último BOS do gráfico | alta | baixa |
+| Tendência D1 (EMA 10) | alta | baixa |
+| EMA 50 / 200 alinhadas, preço do lado certo | alta | baixa |
+| Premium / Discount (dealing range) | discount | premium |
+| Liquidez varrida | SSL | BSL |
+| Preço numa zona ativa | zona de compra | zona de venda |
+| Sessão (killzone) | ✔ | ✔ |
+| Fora das janelas de notícias | ✔ | ✔ |
+| Volatilidade normal | ✔ | ✔ |
 
-Para resultados honestos, define o *slippage* nas Propriedades (20–30 ticks no XAUUSD da OANDA) e ativa o *Bar Magnifier* se a tua conta o permitir.
+**CONVERGÊNCIA:** pontos a favor de cada lado (x/10) e a leitura:
+
+| Leitura | Condição |
+|---|---|
+| **COMPRAS / VENDAS de alta qualidade** | ≥ 7 pontos e pelo menos 3 de vantagem sobre o outro lado |
+| **inclinação compradora / vendedora** | ≥ 5 pontos e mais do que o outro lado |
+| **sem convergência · esperar** | Nenhuma das anteriores |
+
+Por baixo: liquidez acima/abaixo (em pips e em ATR), a ordem atual com R ao vivo, os TP (✔ nos atingidos) e o dia.
+
+Os **resultados por setup** estão agora numa tabela separada, no canto inferior direito. Liga-os em *⑦ Visual*.
+
+## 6. Prioridade e uma ordem de cada vez
+
+Na mesma quebra, a prioridade é OB > SWEEP > FVG > RETESTE. Com uma ordem pendente no mesmo sentido, os sinais seguintes são ignorados; um sinal contrário substitui-a. **Para medir um setup, liga só esse.**
+
+## 7. Método de teste
+
+1. Em cada ativo, um setup de cada vez, M15 e M5, pelo menos 2 anos, **com a comissão e o slippage reais do ativo nas Propriedades**.
+2. Compara "Só negociar zonas em discount do impulso" ligado e desligado, e a entrada Auto contra a borda.
+3. Liga um filtro de cada vez (killzone, estrutura HTF, P/D) e compara o R/trade.
+4. Saídas: 1 TP a 2R contra 2 TP (50% a 1R + resto a 3R com BE).
+5. Walk-forward: otimiza em 2022–2024 e valida em 2025–2026 sem mexer.
+6. Forward test em demo pelos alertas JSON.

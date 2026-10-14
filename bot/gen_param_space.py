@@ -1,12 +1,12 @@
 # Gera bot/param_space.json a partir dos inputs do .pine (títulos exatos do TradingView).
-# Uso: python3 bot/gen_param_space.py tradingview/NunoForex_SMC_Lab_v4.pine bot/param_space.json
+# Uso: python3 bot/gen_param_space.py tradingview/NunoForex_SMC_Lab_v5.pine bot/param_space.json
 import re, json, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 groups = dict(re.findall(r'^(G\d) = "(.*)"$', src, re.M))
 pat = re.compile(r'^(\w+)\s*=\s*input\.(\w+)\((.*)\)\s*$', re.M)
 # intervalos sugeridos para otimização (só os que fazem sentido otimizar)
 opt = {
- "fvgMinIn": [0.1, 0.5, 0.05], "obMaxIn": [1.0, 3.0, 0.5], "dispIn": [0.8, 2.0, 0.2],
+ "fvgMinIn": [0.1, 0.5, 0.05], "obWideIn": [0.5, 2.0, 0.25], "fvgWideIn": [0.5, 2.0, 0.25], "dispIn": [0.8, 2.0, 0.2],
  "htfIn": ["60", "240", "D"], "htfLenIn": [2, 5, 1], "volLoIn": [0, 30, 10], "volHiIn": [80, 100, 5],
  "minScoreIn": [0, 80, 10], "maxTrIn": [0, 4, 1], "maxDayLossIn": [0, 4, 1], "maxStreakIn": [0, 3, 1],
  "nTpIn": [1, 4, 1], "tp1RIn": [1.0, 4.0, 0.5], "tp1PIn": [25, 75, 25], "tp2RIn": [2.0, 5.0, 0.5], "tp2PIn": [10, 50, 10], "tp3RIn": [3.0, 6.0, 0.5], "tp3PIn": [10, 50, 10], "tp4RIn": [4.0, 8.0, 1.0], "retOffIn": [0.0, 0.3, 0.05], "retSlIn": [0.5, 2.0, 0.25], "beRIn": [0.5, 2.0, 0.25],
@@ -15,7 +15,7 @@ opt = {
  "swingIn": [3, 10, 1], "intLenIn": [2, 5, 1], "tolEqIn": [0.1, 0.5, 0.05], "expIn": [10, 60, 10],
 }
 skip_types = {"color"}
-fixed = {"winIn", "showTrades", "showExits", "pipIn", "zoneLifeIn", "aheadHIn", "panelIn", "pendModeIn", "botKeyIn", "alertFmtIn", "showZones", "showLvl", "news1In", "news2In", "fromIn", "toIn", "riskIn", "qtyStepIn"}
+fixed = {"winIn", "showTrades", "showExits", "pipIn", "zoneLifeIn", "aheadHIn", "showConfIn", "showResIn", "showPdIn", "pdOffIn", "pendModeIn", "botKeyIn", "alertFmtIn", "showZones", "showLvl", "news1In", "news2In", "fromIn", "toIn", "riskIn", "qtyStepIn"}
 out = []
 for var, typ, args in pat.findall(src):
     if typ in skip_types: continue
@@ -37,7 +37,7 @@ for var, typ, args in pat.findall(src):
     elif typ in ("bool", "string"): item["optimize"] = True
     else: item["optimize"] = False
     out.append(item)
-doc = {"strategy": "NunoForex SMC Lab v4", "pine_file": "tradingview/NunoForex_SMC_Lab_v4.pine",
+doc = {"strategy": "NunoForex SMC Lab v5", "pine_file": "tradingview/NunoForex_SMC_Lab_v5.pine",
        "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
        "inputs": out}
 json.dump(doc, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)

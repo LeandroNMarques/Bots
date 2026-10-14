@@ -1,6 +1,6 @@
 {
-  "strategy": "NunoForex SMC Lab v4",
-  "pine_file": "tradingview/NunoForex_SMC_Lab_v4.pine",
+  "strategy": "NunoForex SMC Lab v5",
+  "pine_file": "tradingview/NunoForex_SMC_Lab_v5.pine",
   "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
   "inputs": [
     {
@@ -68,19 +68,71 @@
       "optimize": true
     },
     {
-      "var": "obMidIn",
-      "title": "Entrar a 50% do OB (desligado = no topo do OB)",
+      "var": "obEntryIn",
+      "title": "Entrada na OB",
       "group": "② Regras das zonas e do impulso",
-      "type": "bool",
-      "default": false,
+      "type": "string",
+      "default": "Auto: 50% se a OB for larga",
+      "options": [
+        "Auto: 50% se a OB for larga",
+        "Borda (proximal)",
+        "50% (mean threshold)"
+      ],
       "optimize": true
     },
     {
-      "var": "fvgMidIn",
-      "title": "Entrar a 50% do FVG (desligado = na borda)",
+      "var": "obWideIn",
+      "title": "OB larga a partir de (× ATR)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 1.0,
+      "optimize": true,
+      "search": {
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.25
+      }
+    },
+    {
+      "var": "fvgEntryIn",
+      "title": "Entrada no FVG (FVG e SWEEP)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "string",
+      "default": "Auto: 50% se o FVG for largo",
+      "options": [
+        "Auto: 50% se o FVG for largo",
+        "Borda",
+        "50% (CE)"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "fvgWideIn",
+      "title": "FVG largo a partir de (× ATR)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "float",
+      "default": 1.0,
+      "optimize": true,
+      "search": {
+        "min": 0.5,
+        "max": 2.0,
+        "step": 0.25
+      }
+    },
+    {
+      "var": "fvgDirIn",
+      "title": "FVG: vela do meio no sentido do movimento (deslocamento)",
       "group": "② Regras das zonas e do impulso",
       "type": "bool",
-      "default": false,
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "zoneDiscIn",
+      "title": "Só negociar zonas em discount (compras) / premium (vendas) do impulso",
+      "group": "② Regras das zonas e do impulso",
+      "type": "bool",
+      "default": true,
       "optimize": true
     },
     {
@@ -94,19 +146,6 @@
         "min": 0.1,
         "max": 0.5,
         "step": 0.05
-      }
-    },
-    {
-      "var": "obMaxIn",
-      "title": "OB maior que isto (× ATR) usa só o corpo",
-      "group": "② Regras das zonas e do impulso",
-      "type": "float",
-      "default": 2.0,
-      "optimize": true,
-      "search": {
-        "min": 1.0,
-        "max": 3.0,
-        "step": 0.5
       }
     },
     {
@@ -213,7 +252,7 @@
     },
     {
       "var": "pdIn",
-      "title": "Premium / Discount: comprar só abaixo de 50% do último swing, vender só acima",
+      "title": "Premium / Discount: comprar só abaixo de 50% do dealing range, vender só acima",
       "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
       "type": "bool",
       "default": false,
@@ -667,10 +706,10 @@
     },
     {
       "var": "qtyStepIn",
-      "title": "Passo da quantidade (ex.: 1 ou 0.01)",
+      "title": "Passo da quantidade (0 = automático)",
       "group": "⑤ Risco e saídas",
       "type": "float",
-      "default": 1.0,
+      "default": 0.0,
       "optimize": false
     },
     {
@@ -735,10 +774,26 @@
     },
     {
       "var": "pipIn",
-      "title": "Valor de 1 pip (ouro: 0.1)",
+      "title": "Valor de 1 pip (0 = automático)",
       "group": "⑦ Visual",
       "type": "float",
-      "default": 0.1,
+      "default": 0.0,
+      "optimize": false
+    },
+    {
+      "var": "showPdIn",
+      "title": "Coluna Premium / Discount à frente do preço",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "pdOffIn",
+      "title": "Distância da coluna ao preço (velas)",
+      "group": "⑦ Visual",
+      "type": "int",
+      "default": 3,
       "optimize": false
     },
     {
@@ -750,16 +805,19 @@
       "optimize": false
     },
     {
-      "var": "panelIn",
-      "title": "Painel",
+      "var": "showConfIn",
+      "title": "Painel de confluências (canto superior direito)",
       "group": "⑦ Visual",
-      "type": "string",
-      "default": "Confluências (agora)",
-      "options": [
-        "Confluências (agora)",
-        "Resultados por setup",
-        "Nenhum"
-      ],
+      "type": "bool",
+      "default": true,
+      "optimize": false
+    },
+    {
+      "var": "showResIn",
+      "title": "Resultados por setup (canto inferior direito)",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": false,
       "optimize": false
     }
   ]

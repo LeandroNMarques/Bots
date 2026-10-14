@@ -1,6 +1,6 @@
 # Integração com o bot de IA (fase 2)
 
-A v4 da estratégia foi preparada para três usos do bot:
+A v5 da estratégia foi preparada para três usos do bot:
 
 1. **Executar:** receber os sinais por webhook e espelhar a estratégia num broker (demo primeiro).
 2. **Aprender:** usar as features exportadas e a lista de trades para treinar um classificador ou filtro de sinais.
@@ -10,7 +10,7 @@ A v4 da estratégia foi preparada para três usos do bot:
 
 ## 1. Alertas (webhook)
 
-**Como criar no TradingView:** Alerta → Condição: `NF SMC Lab v4` → **"alert() function calls only"** → Webhook URL do bot. Põe uma chave em *⑥ Bot e alertas → Chave do bot*.
+**Como criar no TradingView:** Alerta → Condição: `NF SMC Lab v5` → **"alert() function calls only"** → Webhook URL do bot. Põe uma chave em *⑥ Bot e alertas → Chave do bot*.
 
 Em cada fecho de vela com eventos é enviada **uma mensagem**:
 
