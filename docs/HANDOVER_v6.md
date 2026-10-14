@@ -1,7 +1,7 @@
 # Handover: NunoForex SMC Lab v6
 
-**Data:** 14/10/2026 (v6) · **Branch:** `claude/smc-gold-trading-indicator-24szce` · **PR:** [LeandroNMarques/Bots#1](https://github.com/LeandroNMarques/Bots/pull/1)
-**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v6.pine` (Pine Script v6, `strategy()`, multi-ativo)
+**Data:** 14/10/2026 · **Branch:** `claude/smc-gold-trading-indicator-24szce` · **PR:** [LeandroNMarques/Bots#1](https://github.com/LeandroNMarques/Bots/pull/1) · **Commit da v6:** `1282fbb`
+**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v6.pine` (Pine Script v6, `strategy()`, 1189 linhas, multi-ativo; desenhado para XAUUSD M15/M5)
 
 ---
 
@@ -10,30 +10,22 @@
 | Item | Estado |
 |---|---|
 | Sintaxe Pine | ✅ Passa no parser `pynescript` (só sintaxe, não verifica tipos) |
-| Compilação no TradingView | v4: ✅ compilou. v6: ❌ **ainda não**. Primeiro passo obrigatório |
-| Teste no TradingView | A v4 compilou e correu (print do Nuno em EURUSD M5). A v5 compilou (o Nuno usou-a em XAU/XAG/EURUSD); a tabela não aparecia no EURUSD, causa não confirmada (ver risco 9). A v6 ainda não foi carregada |
+| Testes da lógica | ✅ 11 testes em Python (`bot/test_smc_rules.py`) sobre FVG, entrada na zona, discount, pip, quantidade e nota A+/A/B/C |
+| Compilação no TradingView | v4 e v5: ✅ compilaram e correram (prints do Nuno). **v6: ❌ ainda não carregada.** Primeiro passo obrigatório |
 | Backtest com números | ❌ Não há resultados validados de nenhuma versão |
-| Bot (fase 2) | Só o contrato: alertas JSON, esquema e espaço de parâmetros. Não há código do bot |
+| Bot (fase 2) | Contrato pronto (alertas JSON, esquema, espaço de parâmetros) e réplica Python das regras-chave. Não há recetor nem execução |
 
-### Pedidos do Nuno no teste da v4 (EURUSD M5) e onde ficaram na v5
-| # | Pedido / problema | Implementado em | Por validar no TradingView |
-|---|---|---|---|
-| 1 | −223 545 (−2235 R) num trade | Comissão fixa do ouro (0.175/contrato) aplicada a 333 mil unidades. `strategy()` com comissão 0; custos por ativo nas Propriedades | Resultados realistas noutros ativos |
-| 2 | FVG: velas da mesma cor? | `f_fvg`: vela do meio no sentido do movimento (`fvgDirIn`) | Menos FVG, mais limpos |
-| 3 | OB largas: entrada a meio | `f_zEntry`: Auto 50% se a zona ≥ `obWideIn` ATR (também no FVG) | Entradas nas OB largas |
-| 4 | Entradas fora dos sítios | `f_disc`: zona só é negociada em discount/premium do impulso; P/D no dealing range; zonas mitigadas esbatidas | Se as entradas ficam nas zonas certas |
-| 5 | Tabela de convergência | Painel "Confluências" com 10 pontos + leitura (sempre visível); resultados noutra tabela | Se aparece e se ajuda |
-| 6 | Coluna premium/discount à frente do preço | Secção PAINEL: `pdBoxP`/`pdBoxD`/`pdEqLn` no dealing range | Visual |
-| 7 | Mais ativos além do ouro | `pipSz` e `qStep` automáticos, comissão 0 | Forex, índices, cripto |
+### Problema em aberto
+**A tabela não aparecia no EURUSD na v5 (só em XAU/XAG).** A causa não foi confirmada. O único código que muda por símbolo é o cálculo do pip (`pipSz`), que não gera erro. Hipóteses:
+1. Outra tabela no mesmo canto: o Nuno tem o indicador **Killzones** no gráfico. A v6 tem *⑦ Visual → Posição do painel*.
+2. Erro de execução: aparece um "!" vermelho junto ao nome do indicador. **Pedir ao Nuno o texto exato.**
 
----|---|---|---|
-| 1 | RETESTE deve entrar no **toque** da zona, não no fecho | `f_side`, bloco "reteste": ordem limite no nível quebrado | Se enche no toque e se o stop (1 ATR) é adequado |
-| 2 | Aparecem só 2–3 OB num período longo | Todas as OB válidas desenhadas (`f_addZone`) + a pendente já não é substituída por qualquer sinal (`pendModeIn`, blk 15) | Se o número de OB marcadas e de trades OB é razoável |
-| 3 | OB/FVG devem desaparecer ao fim de X velas e ficar ~3 h à frente do preço | Secção "ZONAS: PROJEÇÃO E LIMPEZA" (`zoneLifeIn` = 48, `aheadHIn` = 3) | Visual |
-| 4 | Bolinha amarela no TP/SL com pips/valor; até 4 TP (1 por defeito) | Loop de `strategy.closedtrades` (labels) + `f_exits` com TP1..TP4 | Se as parciais fecham as quantidades certas |
-| 5 | Tabela de confluências não aparecia | Painel "Confluências (agora)" reescrito sem `merge`/`clear` | Se aparece. **A causa na v3 nunca foi confirmada** |
-
-Os "+16 / −16" no gráfico são marcadores nativos do TradingView, não do script. Desligam-se em *Estilo → Negociações no gráfico*.
+### Pedido do Nuno que deu origem à v6
+| Pedido | Implementado | Por validar |
+|---|---|---|
+| Tabela compacta, sem resultados, só confluências | Painel de 2 colunas com 12 pontos; resultados por setup retirados | Se é legível e útil |
+| Indicadores para validar a entrada e assinalar entradas A+ | Nota A+/A/B/C para compra e venda; ★ A+ no gráfico; nota no rótulo da ordem e no alerta; filtro de qualidade mínima | Se as A+ têm melhor R/trade |
+| Tabela a funcionar fora de XAU/XAG | Posição configurável (ver problema em aberto) | No EURUSD |
 
 ---
 
@@ -42,129 +34,164 @@ Os "+16 / −16" no gráfico são marcadores nativos do TradingView, não do scr
 | Versão | Commit | Resumo |
 |---|---|---|
 | v1 | `717b762` | Original do Nuno: 8 setups, painel por setup, alerta de texto |
-| v2 | `55896d7` | Viés HTF, score, proteções, parcial/BE/trailing, alertas JSON, features. Deixou de existir |
-| v3 | `8d9b07a` | Remove OCO e TRIANGULO (a pedido) e o score. Filtros passam a cancelar a ordem pendente. Só desenha a ordem aceite. Checklist |
-| v4 | `95a88f3` | RETESTE no toque, zonas com validade, até 4 TP, bolinhas TP/SL, painel ao vivo |
-| v5 | `0eec682` | Multi-ativo, FVG com deslocamento, entrada adaptativa, discount do impulso, coluna P/D |
-| v6 | (este) | Painel compacto só de confluências (12 pontos) com nota A+/A/B/C, ★ A+ no gráfico, filtro de qualidade, BOS vs CHoCH, RSI e OTE |
+| v2 | `55896d7` | Viés HTF, score, proteções, parcial/BE/trailing, alertas JSON, features |
+| v3 | `8d9b07a` | Remove OCO e TRIANGULO e o score. Filtros cancelam a ordem pendente. Só desenha o que deu ordem |
+| v4 | `95a88f3` | RETESTE no toque, zonas com validade, até 4 TP, bolinhas TP/SL |
+| v5 | `0eec682` | Multi-ativo (corrige a comissão do ouro que dava −223 545 no EURUSD), FVG com deslocamento, entrada adaptativa, discount do impulso, coluna P/D |
+| v6 | `1282fbb` | Painel compacto de confluências com nota A+/A/B/C, ★ A+, filtro de qualidade, BOS vs CHoCH, RSI e OTE |
 
-Lição das iterações: o Nuno quer **menos complexidade e mais fiabilidade visual**. Cada desenho tem de corresponder exatamente à lógica. Não acrescentar funcionalidades sem pedido.
+**Lições das iterações com o Nuno:**
+- Quer **fiabilidade visual**: cada desenho tem de corresponder exatamente à lógica.
+- **Menos complexidade.** Não acrescentar nada sem pedido.
+- O painel serve para **validar entradas** (confluências), não para mostrar estatísticas.
+- Postura pedida: focada, persistente e orientada a soluções.
 
 ---
 
-## 3. Estrutura do script (por secção)
+## 3. Estrutura do script
 
 | Linhas | Secção | O que faz |
 |---|---|---|
-| 43–137 | DEFINIÇÕES | Inputs em 7 grupos (① setups … ⑦ visual) |
-| 139–232 | BASE (inclui `pipSz`, `qStep`, modos de entrada) | ATR, EMA200, pivots, pedido diário (tendência D1, ADR, PDH/PDL), viés HTF (`f_htfBias`), horários de NY, filtros como funções (`f_sessOk`, `f_trendOk`, `f_inNews`, `f_inKZ`) |
-| 234–261 | ZONAS NO GRÁFICO | Tipo `Zones` e `f_addZone` (caixa OB/FVG ou linha de nível) |
-| 263–341 | ESTADO DE CADA LADO (+ `f_zEntry`, `f_disc`) | Tipo `Side` (pivots, BOS, reteste, sweep, duplo), FVG e helpers |
-| 343–531 | LÓGICA DE UM LADO | `f_side`: deteta os setups sobre **preços espelhados** (a venda é a compra com `-preço`) |
-| 533–584 | OS DOIS LADOS (+ dealing range `drHi`/`drLo`) | Chama `f_side` para a compra e para a venda e escolhe o candidato (desempate pelo HTF) |
-| 586–619 | RANGE ASIÁTICO | Setup ASIA (lógica da v1, intacta) |
-| 621–655 | ZONAS: PROJEÇÃO, MITIGAÇÃO E LIMPEZA | Projeta as zonas à frente, apaga as que expiraram ou foram invalidadas, diz se o preço está numa zona |
-| 677–811 | ESTADO DA CONTA E DA ORDEM | Variáveis `var`, deteção de execução, TP atingidos, bolinhas, trade fechado (R), limites diários |
-| 813–844 | ORDEM PENDENTE | Cancela a limite por validade, invalidação, janela, limite diário, sexta, notícias, horário ou tendência |
-| 846–878 | POSIÇÃO ABERTA | Fecho por HORA/TEMPO/SEXTA, BE, trailing; volta a emitir as saídas |
-| 880–940 | FILTROS | `ok` + `blk` (código do motivo da recusa) |
-| 942–1024 | ORDENS | Entrada, quantidades dos TP, saídas, caixas risco/alvo, evento `entry` |
-| 1026–1029 | ALERTAS | Uma mensagem JSON (ou texto) por fecho de vela com todos os eventos |
-| 1031–1052 | VISUAL / FEATURES | Linha do stop ativo; 18 `plot` na Janela de Dados (`f_*`) |
-| 1054–fim | PAINEL | Coluna P/D, tabela de confluências (cima), resultados por setup (baixo) |
+| 49–145 | DEFINIÇÕES | Inputs em 7 grupos (① setups · ② zonas · ③ filtros · ④ proteções · ⑤ risco/saídas · ⑥ bot · ⑦ visual) |
+| 147–241 | BASE | ATR, EMA 50/200, RSI, pivots, `pipSz`/`qStep` automáticos, modos de entrada, dados diários (D1, ADR, PDH/PDL), estrutura HTF (`f_htfBias`), horários de NY e filtros como funções |
+| 243–270 | ZONAS NO GRÁFICO | Tipo `Zones` e `f_addZone` |
+| 272–350 | ESTADO DE CADA LADO | Tipo `Side`, `f_fvg` (com deslocamento), `f_zEntry` (borda/50%/auto), `f_disc` (discount do impulso) |
+| 352–540 | LÓGICA DE UM LADO | `f_side`: setups sobre **preços espelhados** (a venda é a compra com −preço) |
+| 542–596 | OS DOIS LADOS | Escolha do candidato (desempate pelo HTF), BOS/CHoCH, **dealing range** (`drHi`/`drLo`/`drEq`) |
+| 598–631 | RANGE ASIÁTICO | Setup ASIA (lógica da v1) |
+| 633–667 | ZONAS: PROJEÇÃO E LIMPEZA | Projeção à frente, mitigação (esbatida), expiração e invalidação; diz se o preço está numa zona |
+| 669–698 | CONTEXTO + CONFLUÊNCIAS | Premium/discount do sinal, `f_grade` (12 pontos → A+/A/B/C), nota do sinal `sgN`/`sgG` |
+| 714–848 | ESTADO DA CONTA E DA ORDEM | Execuções, TP atingidos, bolinhas amarelas, R de cada trade, limites diários |
+| 850–881 | ORDEM PENDENTE | Cancelamentos (validade, invalidação, janela, dia, sexta, notícias, horário, tendência) |
+| 883–915 | POSIÇÃO ABERTA | HORA/TEMPO/SEXTA, BE, trailing |
+| 917–980 | FILTROS | `ok` + `blk` (motivo; 16 = qualidade abaixo do mínimo) |
+| 982–1066 | ORDENS | Entrada, TP1..TP4, caixas risco/alvo, rótulo com a nota, ★ A+, evento JSON `entry` |
+| 1068–1071 | ALERTAS | Uma mensagem por fecho de vela |
+| 1073–1094 | VISUAL / FEATURES | Stop ativo; 18 `plot` `f_*` na Janela de Dados |
+| 1096–fim | PAINEL | Coluna Premium/Discount à frente do preço + painel de confluências |
 
 ---
 
-## 4. Regras dos setups (v5)
+## 4. Regras dos setups
 
-Todos os preços abaixo estão do lado da compra; a venda é o espelho.
+Os preços estão do lado da compra; a venda é o espelho.
 
-| Setup | Disparo | Ordem | Stop | Invalidação (cancela a limite) |
+| Setup | Disparo | Entrada | Stop | Cancela a limite se |
 |---|---|---|---|---|
-| **OB** | BOS (fecho acima do último swing alto, `swingIn` = 5). OB = 1.ª vela de baixa a partir do mínimo da perna (até 5 velas antes). Exige FVG e sweep (configurável) e entrada em discount do impulso | Limite: Auto (50% se a OB ≥ 1 ATR, senão borda) | Abaixo do mín(OB, mínimo da perna) − margem | Fecho abaixo da base da OB |
-| **FVG** | Mesmo BOS; 1.º FVG ≥ 0.2 ATR no impulso, vela do meio no sentido do movimento, entrada em discount do impulso | Limite: Auto (CE 50% se o FVG ≥ 1 ATR, senão borda) | Abaixo do mínimo das 2 primeiras velas do FVG − margem | Fecho abaixo da base do FVG |
-| **RETESTE** | Mesmo BOS; sai na vela da quebra ou numa das 3 seguintes se a vela tiver OB/FVG | **Limite no nível quebrado** (+ `retOffIn` × ATR) | Nível − `retSlIn` × ATR (1.0) | Fecho abaixo de nível − 0.5 ATR |
-| **SWEEP** | Mínimo varre um swing baixo → CHoCH interno (`intLenIn` = 3) → FVG (em discount do movimento desde o sweep) | Limite: Auto, como o FVG | Abaixo do mínimo do sweep − margem | Fecho abaixo do mínimo do sweep |
-| **DUPLO** | 2 fundos iguais (± 0.25 ATR, ≥ 8 velas) e fecho acima do pescoço | Mercado | Abaixo do fundo − margem | — |
-| **ASIA** | Quebra do range asiático em Londres, a favor do D1 e sem exaustão | Mercado | Outro lado do range | — (sem TP; fecha às 12h–18h NY ou na mudança de dia) |
+| **OB** | BOS do swing (`swingIn` = 5). OB = última vela de baixa na origem do impulso. Exige FVG e sweep (configurável) e entrada em discount do impulso | Limite. Auto: 50% (mean threshold) se a OB ≥ 1 ATR, senão a borda | Abaixo do mín(OB, mínimo da perna) − margem | Fecho abaixo da base da OB |
+| **FVG** | Mesmo BOS. 1.º FVG ≥ 0.2 ATR com a vela do meio no sentido do movimento, em discount do impulso | Limite. Auto: 50% (CE) se o FVG ≥ 1 ATR, senão a borda | Abaixo do mínimo das 2 primeiras velas − margem | Fecho abaixo da base do FVG |
+| **RETESTE** | Mesmo BOS; na vela da quebra ou nas 3 seguintes | Limite no nível quebrado (+ `retOffIn` ATR) | Nível − 1 ATR | Fecho abaixo de nível − 0.5 ATR |
+| **SWEEP** | Varrimento de um swing baixo → CHoCH interno → FVG em discount do movimento | Limite, como o FVG | Abaixo do mínimo do sweep − margem | Fecho abaixo do mínimo do sweep |
+| **DUPLO** | Fundos iguais (± 0.25 ATR, ≥ 8 velas) e fecho acima do pescoço | Mercado | Abaixo do fundo − margem | — |
+| **ASIA** | Quebra do range asiático em Londres a favor do D1 e sem exaustão | Mercado | Outro lado do range | — (sem TP; fecha por hora) |
 
-- **Prioridade na mesma vela:** OB > SWEEP > FVG > RETESTE > DUPLO. Se a compra e a venda derem sinal na mesma vela, decide o viés HTF.
-- **Uma ordem de cada vez.** Com uma limite pendente, os sinais **no mesmo sentido** são ignorados (blk 15) e um sinal **contrário** substitui-a. Pode mudar-se para "Substituir sempre".
-- **Zonas desenhadas:** todas as OB, FVG, níveis e FVG de sweep que cumprem a definição e cujo setup está ligado, **independentemente dos filtros**. As caixas risco/alvo mostram só as ordens enviadas, a cinzento se foram canceladas.
+**Regras gerais:**
+- **Prioridade na mesma vela:** OB > SWEEP > FVG > RETESTE > DUPLO.
+- **Uma ordem de cada vez.** Um sinal no mesmo sentido não substitui a ordem pendente; um sinal contrário substitui-a.
+- **Zonas no gráfico:** todas as zonas válidas, independentemente dos filtros. Ficam projetadas 3 h à frente, esbatidas quando são tocadas, e apagadas ao fim de 48 velas ou quando são invalidadas.
 
 ---
 
-## 5. Gestão da ordem e do trade
+## 5. Painel de confluências e nota
+
+**Pontos (1 cada, para compra e para venda):**
+- HTF (4H);
+- estrutura do gráfico (BOS/CHoCH);
+- D1 (EMA 10);
+- EMA 50/200 alinhadas;
+- RSI 14 de um lado ou do outro dos 50;
+- premium/discount no dealing range;
+- OTE (62–79%);
+- liquidez varrida nas últimas N velas;
+- zona OB/FVG;
+- killzone;
+- fora das janelas de notícias;
+- volatilidade normal.
+
+| Nota | Regra |
+|---|---|
+| **A+** | ≥ 10 pontos **com HTF e P/D a favor** |
+| **A** | ≥ 8 pontos com HTF ou D1 a favor |
+| **B** | ≥ 6 pontos |
+| **C** | Restantes |
+
+**Onde é usada:**
+- No painel, ao vivo, para os dois lados.
+- No momento do sinal, para a direção do sinal; nas entradas em zona, o ponto "zona" conta.
+- No rótulo da ordem, na ★ A+ do gráfico, no campo `grade` do JSON e no filtro *③ Qualidade mínima*.
+
+**Em baixo no painel:** sessão, notícias, ATR em pips, distância à liquidez acima/abaixo e a ordem atual.
+
+A regra da nota é fixa e **ainda não foi validada com backtest**.
+
+---
+
+## 6. Gestão do trade
 
 ```
 sinal ─► filtros (ok/blk) ─► ORDEM
-  limite: PENDENTE ──(enche)──► ABERTA ──► TP1..TPn / SL / BE / TRAIL / HORA / TEMPO / SEXTA ──► FECHADA ±R
-             └──(validade, invalidação, horário, notícias, tendência, sexta, limite diário, sinal contrário)──► CANCELADA
+  limite: PENDENTE ──(enche)──► ABERTA ──► TP1..TP4 / SL / BE / TRAIL / HORA / TEMPO / SEXTA ──► FECHADA ±R
+             └──(validade, invalidação, janela, dia, sexta, notícias, horário, tendência, sinal contrário)──► CANCELADA
   mercado: ABERTA no fecho da vela
 ```
 
-- **Risco:** `riskIn`% do capital ÷ (distância ao stop × pointvalue), arredondado para baixo ao `qtyStepIn`. Se ficar abaixo de 1 passo, o trade é recusado.
-- **TP:** `nTpIn` (1–4). O TPk fecha `tpkPIn`% da quantidade **inicial**, em quantidade absoluta. O último TP fecha o resto. IDs das saídas: `T1 <id>` … `T4 <id>`. No ASIA, `X <id>` (só stop).
-- **Stop dinâmico:** BE ao atingir X R, BE depois do TP1 (com 2+ TP), trailing ATR ou estrutura a partir de N R. A cada mudança volta a emitir todas as saídas por atingir (`f_exits`).
-- **ID único de cada trade:** `SETUP C|V #n`. `riskCash[id]` guarda o risco em dinheiro, o que dá o R exato mesmo com parciais.
+- **Risco:** `riskIn`% do capital ÷ (stop × pointvalue), arredondado ao passo (auto: cripto 0.0001, resto 1). Abaixo de 1 passo, o trade é recusado.
+- **Custos:** o script vem com **comissão 0**. É obrigatório defini-los nas Propriedades em cada ativo.
+- **TP:** 1 a 4. Cada TPk fecha a sua % da posição inicial e o último fecha o resto. BE depois do TP1 (com 2+ TP), BE em X R e trailing ATR ou estrutura.
+- **Bolinha amarela** em cada saída, com o tipo, os pips (`pipSz` automático) e o valor.
 
 ---
 
-## 6. Contrato com o bot
+## 7. Contrato com o bot
 
-Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json` (versão **4**; a v5 não mudou o formato dos alertas).
+Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json`.
 
-- Um alerta "alert() function calls only" envia uma mensagem por fecho de vela: `{"v":4,"key":…,"symbol":…,"events":[…]}`.
-- Eventos: `entry` (com `tps` e `tps_qty`), `cancel` (com o motivo), `move_sl`, `tp` (n), `close` (HORA/TEMPO/SEXTA), `closed` (pnl, r).
-- `bot/param_space.json`: 77 inputs com o título exato, marcados como otimizáveis com intervalo. É gerado por `bot/gen_param_space.py`. **Volta a gerá-lo sempre que um input mudar.**
+- O formato é a **versão 4** (o JSON envia `"v":4`). A v6 só **acrescenta** campos: `grade`, `f.rsi` e `f.conf`.
+- Eventos: `entry`, `cancel`, `move_sl`, `tp`, `close`, `closed`.
+- `bot/param_space.json`: 79 inputs (57 otimizáveis), gerado por `bot/gen_param_space.py`. **Volta a gerá-lo sempre que um input mudar.**
 
 ---
 
-## 7. Riscos conhecidos e pontos a verificar primeiro no TradingView
+## 8. Riscos conhecidos e pontos a verificar
 
 **Compilação: o que me deixa menos seguro**
-1. `strategy.exit` dentro de um `for` dentro de uma função (`f_exits`).
-2. `strategy.closedtrades.exit_comment()`, `exit_bar_index()` e `label.style_circle`.
-3. `str.substring(s, 2)` e `int(str.tonumber(...))` para ler "TP2".
-4. Métodos de box (`set_right`, `get_top`, `delete`) sobre caixas já apagadas automaticamente pelo limite de 500.
+1. `strategy.exit` dentro de um `for` numa função (`f_exits`).
+2. `strategy.closedtrades.exit_comment()` / `exit_bar_index()`.
+3. Desestruturação de tuplos (`[nB, gB] = f_grade(...)`) dentro de um `if`.
+4. `table.new` com uma posição vinda de um input.
 
 **Comportamento**
-1. **Saídas parciais:** confirmar na Lista de Trades que TP1/TP2 fecham as quantidades pedidas e que o último fecha o resto.
-2. **Com todos os setups ligados**, o RETESTE quase nunca dispara (prioridade + ordem pendente no mesmo sentido). Para o avaliar, liga só o RETESTE.
-3. **Zonas e filtros:** as zonas aparecem mesmo quando os filtros recusam o trade. É intencional (mapa de estrutura), mas pode voltar a parecer "trade em falta". Confirmar com o Nuno.
-4. **Stop do RETESTE** é por ATR, não por estrutura. Pode ser apertado em M5.
-5. **Pip automático**: forex 10 ticks, ouro 0.1, prata 0.01, outros 1 tick. Pode ser definido à mão. **Custos**: o script vem com comissão 0; é obrigatório pô-los nas Propriedades em cada ativo.
-6. **Notícias:** janelas fixas diárias (08:15–08:45 e 09:45–10:15 NY), não é um calendário.
-7. **Limite de desenhos:** 500 caixas/linhas/labels. Em históricos longos, o TradingView apaga as mais antigas.
-8. **Filtro de discount do impulso** (ligado por defeito) reduz o número de trades de FVG/SWEEP. Comparar ligado e desligado.
-9. **Tabela invisível no EURUSD (v5):** o único código que muda por símbolo é o cálculo do pip, que não gera erro. Hipóteses: (a) outra tabela no mesmo canto (o Nuno tem o indicador Killzones) — a v6 tem posição configurável; (b) erro de execução — pedir o texto do "!" vermelho.
-10. **Nota A+/A/B/C:** regra fixa (secção do painel em ANALISE_E_MELHORIAS.md). Validar com backtest se "A ou melhor" melhora o R/trade.
-11. **Réplica Python:** a nota e as regras da v5 têm 11 testes em `bot/test_smc_rules.py`.
+1. Tabela no EURUSD (ver secção 1).
+2. Saídas parciais: confirmar as quantidades na Lista de Trades.
+3. Com todos os setups ligados, o RETESTE quase não dispara (prioridade e ordem pendente). Avalia-se sozinho.
+4. O filtro "discount do impulso" (ligado) reduz os trades de FVG/SWEEP. Comparar ligado e desligado.
+5. Notícias: janelas fixas diárias, não é um calendário real.
+6. Limite de 500 desenhos: em históricos longos desaparecem os mais antigos.
 
 ---
 
-## 8. Próximos passos (por ordem)
+## 9. Próximos passos
 
-1. **Compilar a v6 no TradingView** e corrigir eventuais erros de tipo.
-2. **Replay** em XAUUSD M15 e EURUSD M5 nos períodos dos prints do Nuno, verificando os 7 pontos da secção 1, um a um.
-3. **Backtest setup a setup** (um ligado de cada vez), M15 e M5, ≥ 2 anos. Anotar trades, % ganhas, PF, R/trade e DD no painel "Resultados por setup". Descartar setups com menos de 30 trades.
-4. **Filtros um a um** sobre os setups que ficarem (killzone, HTF, P/D, volatilidade) e **saídas** (1 TP 2R vs 2 TP + BE vs trailing).
-5. **Walk-forward** com a janela de datas: otimizar em 2022–2024 e validar em 2025–2026.
-6. **Fase 2 (bot):** réplica em Python da lógica para otimizar depressa, recetor de webhook que valida o JSON v4 e executa em conta demo, e forward test de 4–8 semanas antes de dinheiro real.
+1. **Carregar a v6 no TradingView** (XAUUSD e EURUSD). Se o painel não aparecer, mudar a posição e pedir o texto do "!".
+2. **Backtest por setup**, com custos reais, M15 e M5, ≥ 2 anos. Descartar setups com menos de 30 trades.
+3. **Validar a nota:** para cada setup, comparar o filtro de qualidade mínima em "Todas", "A ou melhor" e "Só A+". Se as A+ forem melhores, tornar "A ou melhor" o padrão.
+4. Testar os filtros um a um e as saídas (1 TP 2R vs 2 TP + BE vs trailing).
+5. **Walk-forward:** otimizar em 2022–2024 e validar em 2025–2026.
+6. **Fase 2:** completar a réplica Python (`bot/smc_rules.py`) para otimizar depressa, montar o recetor de webhook JSON v4 com execução em demo, e fazer forward test de 4–8 semanas.
 
 ---
 
-## 9. Ficheiros
+## 10. Ficheiros
 
 | Ficheiro | Conteúdo |
 |---|---|
 | `tradingview/NunoForex_SMC_Lab_v6.pine` | Estratégia atual |
 | `tradingview/NunoForex_SMC_Lab_v1.pine` | Original (referência) |
-| `docs/ANALISE_E_MELHORIAS.md` | Correções da v5/v6, guia do painel, método de teste |
-| `docs/BOT_INTEGRACAO.md` | Alertas, features para treino, arquitetura do bot |
 | `docs/HANDOVER_v6.md` | Este documento |
-| `bot/smc_rules.py`, `bot/test_smc_rules.py` | Réplica Python das regras-chave e os seus testes (9 testes) |
-| `bot/alert_schema.json` | JSON Schema do alerta v4 |
+| `docs/ANALISE_E_MELHORIAS.md` | Respostas SMC (FVG, OB), correções, guia do painel e da nota, método de teste |
+| `docs/BOT_INTEGRACAO.md` | Alertas, features para treino, arquitetura do bot |
+| `bot/smc_rules.py`, `bot/test_smc_rules.py` | Réplica Python das regras-chave e os 11 testes (`python3 bot/test_smc_rules.py`) |
+| `bot/alert_schema.json` | JSON Schema dos alertas |
 | `bot/param_space.json`, `bot/gen_param_space.py` | Espaço de parâmetros e o seu gerador |
 
-**Validar a sintaxe localmente:** `pip install pynescript` e, num script Python, `from pynescript.ast import parse; parse(open(f).read())`. Demora alguns minutos num ficheiro deste tamanho.
+**Validar a sintaxe localmente:** instala `pynescript` com `pip install pynescript` e corre `python3 -c "from pynescript.ast import parse; parse(open('tradingview/NunoForex_SMC_Lab_v6.pine').read())"`. Demora alguns minutos.
