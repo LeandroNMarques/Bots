@@ -1,4 +1,4 @@
-# NunoForex SMC Lab v5: o que mudou e como usar
+# NunoForex SMC Lab v6: o que mudou e como usar
 
 ## 1. Respostas diretas
 
@@ -33,32 +33,41 @@
 - **Zonas** OB / FVG / sweep + FVG / nível quebrado: projetadas 3 h à frente, esbatidas depois de tocadas, e apagadas ao fim de 48 velas ou quando o preço fecha do outro lado.
 - **Caixas risco/alvo** de cada ordem (cinzentas se canceladas) e **bolinha amarela** em cada TP/SL com pips e valor.
 
-## 5. Painel de confluências (canto superior direito)
+## 5. Painel de confluências e nota da entrada (v6)
 
-| Ponto | Compra ✔ | Venda ✔ |
+O painel é **compacto** (2 colunas) e mostra **só confluências**; os resultados por setup foram retirados. Posição e tamanho do texto configuráveis em *⑦ Visual*.
+
+**No topo, a nota para COMPRA e para VENDA** (fundo verde/vermelho forte = A+, médio = A, cinzento = B/C), com os pontos a favor (x/12).
+
+| Ponto (1 cada) | A favor da compra | A favor da venda |
 |---|---|---|
-| Estrutura HTF (4H) | alta | baixa |
-| Último BOS do gráfico | alta | baixa |
-| Tendência D1 (EMA 10) | alta | baixa |
-| EMA 50 / 200 alinhadas, preço do lado certo | alta | baixa |
+| HTF (4H) | estrutura em alta | estrutura em baixa |
+| Estrutura do gráfico | último BOS/CHoCH para cima | para baixo |
+| D1 (EMA 10) | alta | baixa |
+| EMA 50 / 200 | alinhadas, preço acima | alinhadas, preço abaixo |
+| RSI 14 | > 50 | < 50 |
 | Premium / Discount (dealing range) | discount | premium |
-| Liquidez varrida | SSL | BSL |
-| Preço numa zona ativa | zona de compra | zona de venda |
-| Sessão (killzone) | ✔ | ✔ |
+| OTE (62–79% de retração) | 21–38% do range | 62–79% do range |
+| Liquidez varrida (últimas N velas) | SSL | BSL |
+| Zona | preço / entrada numa OB ou FVG de compra | de venda |
+| Killzone (Londres 02–05h, NY 07–10h NY) | ✔ | ✔ |
 | Fora das janelas de notícias | ✔ | ✔ |
-| Volatilidade normal | ✔ | ✔ |
+| Volatilidade normal (percentil do ATR) | ✔ | ✔ |
 
-**CONVERGÊNCIA:** pontos a favor de cada lado (x/10) e a leitura:
-
-| Leitura | Condição |
+| Nota | Regra |
 |---|---|
-| **COMPRAS / VENDAS de alta qualidade** | ≥ 7 pontos e pelo menos 3 de vantagem sobre o outro lado |
-| **inclinação compradora / vendedora** | ≥ 5 pontos e mais do que o outro lado |
-| **sem convergência · esperar** | Nenhuma das anteriores |
+| **A+** | ≥ 10 pontos **com HTF e Premium/Discount a favor** |
+| **A** | ≥ 8 pontos com HTF ou D1 a favor |
+| **B** | ≥ 6 pontos |
+| **C** | Restantes |
 
-Por baixo: liquidez acima/abaixo (em pips e em ATR), a ordem atual com R ao vivo, os TP (✔ nos atingidos) e o dia.
+Em baixo: sessão, notícias, ATR em pips, distância em pips à liquidez acima/abaixo e a ordem atual.
 
-Os **resultados por setup** estão agora numa tabela separada, no canto inferior direito. Liga-os em *⑦ Visual*.
+**No gráfico:** cada ordem leva a nota no rótulo ("OB ▲ limite · A+ (11/12)"), e as A+ têm uma **★ A+** amarela na vela do sinal.
+
+**Filtro:** *③ → Qualidade mínima da entrada* (Todas / B / A / Só A+). Testa "A ou melhor" e "Só A+" contra "Todas" em cada setup.
+
+**Se o painel não aparecer:** muda a posição em *⑦ Visual*. Outro indicador com tabela no mesmo canto (ex.: Killzones) tapa-o. Se aparecer um "!" vermelho junto ao nome do indicador, há um erro de execução; envia o texto dessa mensagem.
 
 ## 6. Prioridade e uma ordem de cada vez
 

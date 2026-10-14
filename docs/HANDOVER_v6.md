@@ -1,7 +1,7 @@
-# Handover: NunoForex SMC Lab v5
+# Handover: NunoForex SMC Lab v6
 
-**Data:** 14/10/2026 (v5) · **Branch:** `claude/smc-gold-trading-indicator-24szce` · **PR:** [LeandroNMarques/Bots#1](https://github.com/LeandroNMarques/Bots/pull/1)
-**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v5.pine` (Pine Script v6, `strategy()`, 1229 linhas, multi-ativo)
+**Data:** 14/10/2026 (v6) · **Branch:** `claude/smc-gold-trading-indicator-24szce` · **PR:** [LeandroNMarques/Bots#1](https://github.com/LeandroNMarques/Bots/pull/1)
+**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v6.pine` (Pine Script v6, `strategy()`, multi-ativo)
 
 ---
 
@@ -10,8 +10,8 @@
 | Item | Estado |
 |---|---|
 | Sintaxe Pine | ✅ Passa no parser `pynescript` (só sintaxe, não verifica tipos) |
-| Compilação no TradingView | v4: ✅ compilou. v5: ❌ **ainda não**. Primeiro passo obrigatório |
-| Teste no TradingView | A v4 compilou e correu (print do Nuno em EURUSD M5). A v5 ainda não foi carregada |
+| Compilação no TradingView | v4: ✅ compilou. v6: ❌ **ainda não**. Primeiro passo obrigatório |
+| Teste no TradingView | A v4 compilou e correu (print do Nuno em EURUSD M5). A v5 compilou (o Nuno usou-a em XAU/XAG/EURUSD); a tabela não aparecia no EURUSD, causa não confirmada (ver risco 9). A v6 ainda não foi carregada |
 | Backtest com números | ❌ Não há resultados validados de nenhuma versão |
 | Bot (fase 2) | Só o contrato: alertas JSON, esquema e espaço de parâmetros. Não há código do bot |
 
@@ -45,7 +45,8 @@ Os "+16 / −16" no gráfico são marcadores nativos do TradingView, não do scr
 | v2 | `55896d7` | Viés HTF, score, proteções, parcial/BE/trailing, alertas JSON, features. Deixou de existir |
 | v3 | `8d9b07a` | Remove OCO e TRIANGULO (a pedido) e o score. Filtros passam a cancelar a ordem pendente. Só desenha a ordem aceite. Checklist |
 | v4 | `95a88f3` | RETESTE no toque, zonas com validade, até 4 TP, bolinhas TP/SL, painel ao vivo |
-| v5 | (este) | Os 7 pontos da tabela acima |
+| v5 | `0eec682` | Multi-ativo, FVG com deslocamento, entrada adaptativa, discount do impulso, coluna P/D |
+| v6 | (este) | Painel compacto só de confluências (12 pontos) com nota A+/A/B/C, ★ A+ no gráfico, filtro de qualidade, BOS vs CHoCH, RSI e OTE |
 
 Lição das iterações: o Nuno quer **menos complexidade e mais fiabilidade visual**. Cada desenho tem de corresponder exatamente à lógica. Não acrescentar funcionalidades sem pedido.
 
@@ -136,13 +137,15 @@ Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json` (versão **4**; a 
 6. **Notícias:** janelas fixas diárias (08:15–08:45 e 09:45–10:15 NY), não é um calendário.
 7. **Limite de desenhos:** 500 caixas/linhas/labels. Em históricos longos, o TradingView apaga as mais antigas.
 8. **Filtro de discount do impulso** (ligado por defeito) reduz o número de trades de FVG/SWEEP. Comparar ligado e desligado.
-9. A tabela de resultados apareceu no teste da v4 (por isso as tabelas funcionam). A de confluências está agora sempre ligada, numa tabela própria.
+9. **Tabela invisível no EURUSD (v5):** o único código que muda por símbolo é o cálculo do pip, que não gera erro. Hipóteses: (a) outra tabela no mesmo canto (o Nuno tem o indicador Killzones) — a v6 tem posição configurável; (b) erro de execução — pedir o texto do "!" vermelho.
+10. **Nota A+/A/B/C:** regra fixa (secção do painel em ANALISE_E_MELHORIAS.md). Validar com backtest se "A ou melhor" melhora o R/trade.
+11. **Réplica Python:** a nota e as regras da v5 têm 11 testes em `bot/test_smc_rules.py`.
 
 ---
 
 ## 8. Próximos passos (por ordem)
 
-1. **Compilar a v5 no TradingView** e corrigir eventuais erros de tipo.
+1. **Compilar a v6 no TradingView** e corrigir eventuais erros de tipo.
 2. **Replay** em XAUUSD M15 e EURUSD M5 nos períodos dos prints do Nuno, verificando os 7 pontos da secção 1, um a um.
 3. **Backtest setup a setup** (um ligado de cada vez), M15 e M5, ≥ 2 anos. Anotar trades, % ganhas, PF, R/trade e DD no painel "Resultados por setup". Descartar setups com menos de 30 trades.
 4. **Filtros um a um** sobre os setups que ficarem (killzone, HTF, P/D, volatilidade) e **saídas** (1 TP 2R vs 2 TP + BE vs trailing).
@@ -155,11 +158,11 @@ Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json` (versão **4**; a 
 
 | Ficheiro | Conteúdo |
 |---|---|
-| `tradingview/NunoForex_SMC_Lab_v5.pine` | Estratégia atual |
+| `tradingview/NunoForex_SMC_Lab_v6.pine` | Estratégia atual |
 | `tradingview/NunoForex_SMC_Lab_v1.pine` | Original (referência) |
-| `docs/ANALISE_E_MELHORIAS.md` | Correções da v5, guia do painel, método de teste |
+| `docs/ANALISE_E_MELHORIAS.md` | Correções da v5/v6, guia do painel, método de teste |
 | `docs/BOT_INTEGRACAO.md` | Alertas, features para treino, arquitetura do bot |
-| `docs/HANDOVER_v5.md` | Este documento |
+| `docs/HANDOVER_v6.md` | Este documento |
 | `bot/smc_rules.py`, `bot/test_smc_rules.py` | Réplica Python das regras-chave e os seus testes (9 testes) |
 | `bot/alert_schema.json` | JSON Schema do alerta v4 |
 | `bot/param_space.json`, `bot/gen_param_space.py` | Espaço de parâmetros e o seu gerador |

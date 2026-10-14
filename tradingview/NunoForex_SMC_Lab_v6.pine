@@ -1,6 +1,6 @@
 //@version=6
 // ══════════════════════════════════════════════════════════════════════════
-//  NunoForex SMC Lab — v5.0 (2026-10-14)
+//  NunoForex SMC Lab — v6.0 (2026-10-14)
 //  ESTRATÉGIA SMC multi-ativo (desenhada para o ouro) e motor de sinais do bot.
 //
 //  Setups:
@@ -12,6 +12,12 @@
 //   DUPLO    Duplo fundo / duplo topo com quebra da linha de pescoço.
 //   ASIA     Quebra do range asiático em Londres a favor da tendência diária.
 //
+//  v6:
+//   • Painel compacto só de confluências (12 pontos) com a nota da entrada
+//     para COMPRA e VENDA: A+ / A / B / C. Posição e tamanho configuráveis.
+//   • Cada ordem leva a nota; as A+ ficam marcadas no gráfico com ★.
+//   • Filtro opcional: só negociar entradas B / A / A+.
+//   • Estrutura: distingue BOS de CHoCH. RSI 14 e zona OTE (62–79%) no painel.
 //  v5:
 //   • Multi-ativo: sem comissão fixa do ouro (define custos nas Propriedades),
 //     pip automático (forex, ouro, prata, outros).
@@ -38,7 +44,7 @@
 //
 //  © NunoForex
 // ══════════════════════════════════════════════════════════════════════════
-strategy("NunoForex SMC Lab v5", shorttitle = "NF SMC Lab v5", overlay = true, initial_capital = 10000, default_qty_type = strategy.fixed, default_qty_value = 1, commission_type = strategy.commission.percent, commission_value = 0, slippage = 0, pyramiding = 0, margin_long = 0, margin_short = 0, process_orders_on_close = true, calc_on_every_tick = false, max_bars_back = 500, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500)
+strategy("NunoForex SMC Lab v6", shorttitle = "NF SMC Lab v6", overlay = true, initial_capital = 10000, default_qty_type = strategy.fixed, default_qty_value = 1, commission_type = strategy.commission.percent, commission_value = 0, slippage = 0, pyramiding = 0, margin_long = 0, margin_short = 0, process_orders_on_close = true, calc_on_every_tick = false, max_bars_back = 500, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500)
 
 // ═════════════════════════════ DEFINIÇÕES ═════════════════════════════
 G1 = "① Setups a testar (liga um de cada vez para os comparar)"
@@ -75,6 +81,7 @@ asiaTrendIn = input.bool(true, "ASIA: exigir tendência diária e filtro de exau
 volIn       = input.bool(false, "Filtro de volatilidade (percentil do ATR nas últimas 250 velas)", group = G3)
 volLoIn     = input.int(10, "Percentil mínimo", minval = 0, maxval = 100, inline = "vol", group = G3)
 volHiIn     = input.int(95, "máximo", minval = 0, maxval = 100, inline = "vol", group = G3)
+minGradeIn  = input.string("Todas", "Qualidade mínima da entrada", options = ["Todas", "B ou melhor", "A ou melhor", "Só A+"], group = G3, tooltip = "Nota calculada com os 12 pontos do painel de confluências no momento do sinal.")
 
 G4 = "④ Proteções da conta e do calendário"
 pendModeIn   = input.string("Manter a pendente (só um sinal contrário a substitui)", "Novo sinal com uma ordem pendente", options = ["Manter a pendente (só um sinal contrário a substitui)", "Substituir sempre"], group = G4)
@@ -129,8 +136,9 @@ pipIn      = input.float(0.0, "Valor de 1 pip (0 = automático)", minval = 0.0, 
 showPdIn   = input.bool(true, "Coluna Premium / Discount à frente do preço", group = G7)
 pdOffIn    = input.int(3, "Distância da coluna ao preço (velas)", minval = 1, maxval = 50, group = G7)
 showLvl    = input.bool(true, "Mostrar o stop ativo (BE / trailing)", group = G7)
-showConfIn = input.bool(true, "Painel de confluências (canto superior direito)", group = G7)
-showResIn  = input.bool(false, "Resultados por setup (canto inferior direito)", group = G7)
+showConfIn = input.bool(true, "Painel de confluências", group = G7)
+confPosIn  = input.string("Superior direito", "Posição do painel", options = ["Superior direito", "Superior esquerdo", "Inferior direito", "Inferior esquerdo", "Meio à direita"], group = G7, tooltip = "Muda o canto se outro indicador (ex.: Killzones) tiver uma tabela no mesmo sítio — as tabelas sobrepõem-se.")
+confSizeIn = input.string("Pequeno", "Tamanho do texto do painel", options = ["Muito pequeno", "Pequeno", "Normal"], group = G7)
 bullC      = input.color(#089981, "Compra", inline = "c", group = G7)
 bearC      = input.color(#F23645, "Venda", inline = "c", group = G7)
 neutC      = input.color(#9598A1, "Neutro", inline = "c", group = G7)
@@ -143,6 +151,7 @@ isIntra   = chartSec <= 3600
 atr       = ta.atr(14)
 ema200    = ta.ema(close, 200)
 ema50     = ta.ema(close, 50)
+rsi       = ta.rsi(close, 14)
 tkU       = str.upper(syminfo.ticker)
 pipSz     = pipIn > 0 ? pipIn : str.contains(tkU, "XAU") ? 0.1 : str.contains(tkU, "XAG") ? 0.01 : syminfo.type == "forex" ? syminfo.mintick * 10 : syminfo.mintick
 qStep     = qtyStepIn > 0 ? qtyStepIn : syminfo.type == "crypto" ? 0.0001 : 1.0
@@ -534,10 +543,13 @@ f_side(Side sd, bool bull, float phv, float plv, float iphv, float a, Zones z) =
 [uK, uN, uE, uS, uI, uW, uX, uB, uLo, uHi] = f_side(upS, true, ph, pl, iph, atr, zs)
 [dK, dN, dE, dS, dI, dW, dX, dB, dLo, dHi] = f_side(dnS, false, -pl, -ph, -ipl, atr, zs)
 
-var int lastBos = 0     // direção da última quebra de estrutura no timeframe do gráfico
+var int    lastBos = 0       // direção da última quebra de estrutura no timeframe do gráfico
+var string bosTyp  = "—"     // BOS (a favor da estrutura anterior) ou CHoCH (mudança de carácter)
 if uB
+    bosTyp  := lastBos == -1 ? "CHoCH" : "BOS"
     lastBos := 1
 if dB
+    bosTyp  := lastBos == 1 ? "CHoCH" : "BOS"
     lastBos := -1
 
 // dealing range: começa no impulso que fez o último BOS e alarga com novos extremos
@@ -658,6 +670,31 @@ if nZ > 0
 float pdPos  = cKind != 0 and not na(drEq) ? (cE - drLo) / (drHi - drLo) : na
 bool  pdOk   = cKind != 0 and not na(drEq) and (cDir == 1 ? cE < drEq : cE > drEq)
 bool  cDsp   = not na(cDspX) and cDspX >= dispIn
+// ═════════════════════════════ CONFLUÊNCIAS E NOTA DA ENTRADA ═════════════════════════════
+int   emaDir  = ema50 > ema200 and close > ema50 ? 1 : ema50 < ema200 and close < ema50 ? -1 : 0
+int   rsiDir  = rsi > 50 ? 1 : rsi < 50 ? -1 : 0
+bool  kzNow   = f_inKZ(eMin)
+bool  newsNow = f_inNews(eMin)
+float pdNow   = na(drEq) ? na : (close - drLo) / (drHi - drLo)
+
+// 12 pontos para a direção d; pdv = posição no dealing range (0 = fundo, 1 = topo); zoneOk = entrada numa zona
+// A+ : ≥ 10 pontos com HTF e P/D a favor · A : ≥ 8 com HTF ou D1 a favor · B : ≥ 6 · C : resto
+f_grade(int d, float pdv, bool zoneOk) =>
+    bool pdG  = not na(pdv) and (d == 1 ? pdv < 0.5 : pdv > 0.5)
+    bool oteG = not na(pdv) and (d == 1 ? pdv >= 0.21 and pdv <= 0.38 : pdv >= 0.62 and pdv <= 0.79)
+    int  swB  = d == 1 ? upS.swBar : dnS.swBar
+    bool liqG = not na(swB) and bar_index - swB <= expIn
+    bool htfG = htfBias == d
+    int  n    = (htfG ? 1 : 0) + (lastBos == d ? 1 : 0) + (dTrend == d ? 1 : 0) + (emaDir == d ? 1 : 0) + (rsiDir == d ? 1 : 0) + (pdG ? 1 : 0) + (oteG ? 1 : 0) + (liqG ? 1 : 0) + (zoneOk ? 1 : 0) + (kzNow ? 1 : 0) + (newsNow ? 0 : 1) + (volOk ? 1 : 0)
+    string g = n >= 10 and htfG and pdG ? "A+" : n >= 8 and (htfG or dTrend == d) ? "A" : n >= 6 ? "B" : "C"
+    [n, g]
+f_gradeRank(string g) =>
+    g == "A+" ? 4 : g == "A" ? 3 : g == "B" ? 2 : 1
+
+// nota do sinal desta vela (as entradas em zona contam o ponto "zona")
+[sgN, sgG] = f_grade(cDir == 0 ? 1 : cDir, pdPos, cKind == 1)
+int minRank = minGradeIn == "Só A+" ? 4 : minGradeIn == "A ou melhor" ? 3 : minGradeIn == "B ou melhor" ? 2 : 1
+
 int   setupCode = cName == "OB" ? 1 : cName == "FVG" ? 2 : cName == "RETESTE" ? 3 : cName == "SWEEP" ? 4 : cName == "DUPLO" ? 5 : cName == "ASIA" ? 6 : 0
 
 // ═════════════════════════════ AJUDAS ═════════════════════════════
@@ -881,7 +918,7 @@ if strategy.position_size != 0 and barstate.isconfirmed
 // blk = motivo da recusa (exportado como feature): 0 aceite · 1 direção · 2 tendência · 3 horário
 // 4 premium/discount · 5 risco · 6 preço já passou a entrada · 8 volatilidade · 9 janela de datas
 // 10 notícias · 11 sexta · 12 limites diários · 13 já em posição · 14 sem deslocamento
-// 15 já há uma ordem pendente no mesmo sentido · 99 aquecimento
+// 15 já há uma ordem pendente no mesmo sentido · 16 qualidade abaixo do mínimo · 99 aquecimento
 bool ok  = cKind != 0
 int  blk = 0
 if ok and not (barstate.isconfirmed and bar_index >= 300 and not na(atr))
@@ -933,6 +970,9 @@ if ok and dispReqIn and not cDsp
 if ok and volIn and not volOk
     ok  := false
     blk := 8
+if ok and f_gradeRank(sgG) < minRank
+    ok  := false
+    blk := 16
 float cR   = math.abs(cE - cSL)
 float qRaw = cR > 0 ? strategy.equity * riskIn / 100 / (cR * syminfo.pointvalue) : na
 if ok and (not (cR > 0) or na(qRaw) or qRaw < qStep)
@@ -990,7 +1030,9 @@ if ok
 
     // caixa de risco (entrada→stop), caixa de alvo (entrada→último TP) e linhas dos TP intermédios
     if showTrades
-        string lbl = cName + (cDir == 1 ? " ▲ " : " ▼ ") + (cKind == 1 ? "limite" : "mercado")
+        string lbl = cName + (cDir == 1 ? " ▲ " : " ▼ ") + (cKind == 1 ? "limite" : "mercado") + " · " + sgG + " (" + str.tostring(sgN) + "/12)"
+        if sgG == "A+"
+            label.new(bar_index, cDir == 1 ? low : high, "★ A+", style = cDir == 1 ? label.style_label_up : label.style_label_down, color = color.new(hitC, 10), textcolor = color.black, size = size.small)
         bxR := box.new(bar_index, math.max(cE, cSL), bar_index + 1, math.min(cE, cSL), border_color = color.new(bearC, 50), bgcolor = color.new(bearC, 80), text = lbl, text_size = size.tiny, text_color = color.white, text_halign = text.align_left)
         bxW := na
         if not na(tpLast)
@@ -1009,8 +1051,8 @@ if ok
             tpsJ := tpsJ + (k > 0 ? "," : "") + f_num(tpPx.get(k))
             tpqJ := tpqJ + (k > 0 ? "," : "") + (k == tpN - 1 ? "null" : str.tostring(tpQ.get(k), "0.####"))
             tpsT := tpsT + "\nTP" + str.tostring(k + 1) + " " + str.tostring(tpPx.get(k), format.mintick)
-    string feat = '{"atr":' + f_num(atr) + ',"atr_pct":' + f_n3(atrPct) + ',"htf":' + str.tostring(htfBias) + ',"bos":' + str.tostring(lastBos) + ',"d1":' + str.tostring(dTrend) + ',"sess":' + str.tostring(sessCode) + ',"pd":' + f_n3(pdPos) + ',"ema_dist":' + f_n3(emaDist) + ',"risk_atr":' + f_n3(cR / atr) + ',"sweep":' + f_b(cSwp) + ',"disp_x":' + f_n3(cDspX) + '}'
-    string js = '{"event":"entry","id":"' + tId + '","setup":"' + cName + '","side":"' + (cDir == 1 ? "buy" : "sell") + '","order":"' + (cKind == 1 ? "limit" : "market") + '","entry":' + f_num(cE) + ',"sl":' + f_num(cSL) + ',"tps":[' + tpsJ + '],"tps_qty":[' + tpqJ + '],"qty":' + str.tostring(qty, "0.####") + ',"risk_pct":' + str.tostring(riskIn) + ',"risk_px":' + f_num(cR) + ',"expire_bars":' + (cKind == 1 ? str.tostring(expIn) : "null") + ',"invalid":' + f_num(cKind == 1 ? cInv : na) + ',"time_exit":' + f_b(tXt) + ',"f":' + feat + '}'
+    string feat = '{"atr":' + f_num(atr) + ',"atr_pct":' + f_n3(atrPct) + ',"htf":' + str.tostring(htfBias) + ',"bos":' + str.tostring(lastBos) + ',"d1":' + str.tostring(dTrend) + ',"sess":' + str.tostring(sessCode) + ',"pd":' + f_n3(pdPos) + ',"ema_dist":' + f_n3(emaDist) + ',"risk_atr":' + f_n3(cR / atr) + ',"sweep":' + f_b(cSwp) + ',"disp_x":' + f_n3(cDspX) + ',"rsi":' + f_n3(rsi) + ',"conf":' + str.tostring(sgN) + '}'
+    string js = '{"event":"entry","id":"' + tId + '","setup":"' + cName + '","grade":"' + sgG + '","side":"' + (cDir == 1 ? "buy" : "sell") + '","order":"' + (cKind == 1 ? "limit" : "market") + '","entry":' + f_num(cE) + ',"sl":' + f_num(cSL) + ',"tps":[' + tpsJ + '],"tps_qty":[' + tpqJ + '],"qty":' + str.tostring(qty, "0.####") + ',"risk_pct":' + str.tostring(riskIn) + ',"risk_px":' + f_num(cR) + ',"expire_bars":' + (cKind == 1 ? str.tostring(expIn) : "null") + ',"invalid":' + f_num(cKind == 1 ? cInv : na) + ',"time_exit":' + f_b(tXt) + ',"f":' + feat + '}'
     string tx = syminfo.ticker + " " + (cDir == 1 ? "BUY" : "SELL") + (cKind == 1 ? " LIMIT @ " + str.tostring(cE, format.mintick) : " NOW\nENTER " + str.tostring(cE, format.mintick)) + "\nSL " + str.tostring(cSL, format.mintick) + tpsT + "\n\nNunoForex SMC Lab | " + tId
     f_ev(evq, txq, js, tx)
 
@@ -1052,39 +1094,6 @@ plot(sessCode, "f_sess", display = display.data_window)
 plot(dayPnl, "f_day_pnl", display = display.data_window)
 
 // ═════════════════════════════ PAINEL ═════════════════════════════
-f_acc(array<int> cnt, array<int> win, array<float> gw, array<float> gl, array<float> rs, int j, float pr, float rr) =>
-    cnt.set(j, cnt.get(j) + 1)
-    rs.set(j, rs.get(j) + rr)
-    if pr > 0
-        win.set(j, win.get(j) + 1)
-        gw.set(j, gw.get(j) + pr)
-    else
-        gl.set(j, gl.get(j) - pr)
-    true
-
-f_mark(int st) =>
-    st == 1 ? "✔" : st == -1 ? "✘" : "·"
-f_markC(int st) =>
-    st == 1 ? bullC : st == -1 ? bearC : neutC
-// linha de confluência: item | valor | compra | venda
-f_row(table t, int r, string a, string b, int sb, int ss) =>
-    table.cell(t, 0, r, a, text_color = color.new(color.white, 20), text_size = size.small, text_halign = text.align_left)
-    table.cell(t, 1, r, b, text_color = color.white, text_size = size.small, text_halign = text.align_left)
-    table.cell(t, 2, r, f_mark(sb), text_color = f_markC(sb), text_size = size.small)
-    table.cell(t, 3, r, f_mark(ss), text_color = f_markC(ss), text_size = size.small)
-    true
-f_info(table t, int r, string a, string b) =>
-    table.cell(t, 0, r, a, text_color = color.new(color.white, 20), text_size = size.small, text_halign = text.align_left)
-    table.cell(t, 1, r, b, text_color = color.white, text_size = size.small, text_halign = text.align_left)
-    table.cell(t, 2, r, "", text_size = size.small)
-    table.cell(t, 3, r, "", text_size = size.small)
-    true
-f_dirTxt(int d) =>
-    d == 1 ? "▲ alta" : d == -1 ? "▼ baixa" : "— indefinida"
-
-f_dirSt(int d, int want) =>
-    d == 0 ? 0 : d == want ? 1 : -1
-
 // ── coluna Premium / Discount à frente do preço (dealing range atual)
 var box   pdBoxP = na
 var box   pdBoxD = na
@@ -1107,123 +1116,74 @@ if barstate.islast
         pdLbP  := label.new(x2, (drHi + drEq) / 2, "PREMIUM · procurar vendas\n" + str.tostring(drHi, format.mintick), style = label.style_label_left, color = noCol, textcolor = bearC, size = size.small)
         pdLbD  := label.new(x2, (drLo + drEq) / 2, "DISCOUNT · procurar compras\n" + str.tostring(drLo, format.mintick), style = label.style_label_left, color = noCol, textcolor = bullC, size = size.small)
 
-// ── painel de confluências (canto superior direito)
-var table conf = table.new(position.top_right, 4, 18, bgcolor = color.new(#131722, 5), frame_color = color.new(#B8860B, 40), frame_width = 1, border_color = color.new(color.gray, 82), border_width = 1)
-if barstate.islast and showConfIn
-    color hd = color.new(#B8860B, 25)
-    table.cell(conf, 0, 0, "CONFLUÊNCIAS · " + syminfo.ticker + " " + timeframe.period, text_color = color.white, text_size = size.small, bgcolor = hd, text_halign = text.align_left)
-    table.cell(conf, 1, 0, str.format_time(time_close, "dd/MM HH:mm", NY) + " NY", text_color = color.white, text_size = size.small, bgcolor = hd)
-    table.cell(conf, 2, 0, "COMPRA", text_color = color.white, text_size = size.small, bgcolor = color.new(bullC, 40))
-    table.cell(conf, 3, 0, "VENDA", text_color = color.white, text_size = size.small, bgcolor = color.new(bearC, 40))
+// ── painel de confluências (compacto): 12 pontos + nota da entrada para compra e venda
+f_dirTxt(int d) =>
+    d == 1 ? "▲ alta" : d == -1 ? "▼ baixa" : "— neutra"
+f_dirCol(int d) =>
+    d == 1 ? bullC : d == -1 ? bearC : neutC
+f_gradeCol(string g, int d) =>
+    g == "A+" ? color.new(d == 1 ? bullC : bearC, 0) : g == "A" ? color.new(d == 1 ? bullC : bearC, 45) : g == "B" ? color.new(neutC, 55) : color.new(neutC, 85)
+// linha: item | valor (cor pela direção que favorece: 1 compra · -1 venda · 0 neutro)
+f_c(table t, int r, string a, string b, int d, string fs) =>
+    table.cell(t, 0, r, a, text_color = color.new(color.white, 25), text_size = fs, text_halign = text.align_left)
+    table.cell(t, 1, r, b, text_color = f_dirCol(d), text_size = fs, text_halign = text.align_left)
+    true
 
-    // tendência / estrutura
-    int emaDir = ema50 > ema200 and close > ema50 ? 1 : ema50 < ema200 and close < ema50 ? -1 : 0
-    f_row(conf, 1, "Estrutura " + htfTf, f_dirTxt(htfBias), f_dirSt(htfBias, 1), f_dirSt(htfBias, -1))
-    f_row(conf, 2, "Último BOS " + timeframe.period, f_dirTxt(lastBos), f_dirSt(lastBos, 1), f_dirSt(lastBos, -1))
-    f_row(conf, 3, "Tendência D1 (EMA 10)", f_dirTxt(dTrend), f_dirSt(dTrend, 1), f_dirSt(dTrend, -1))
-    f_row(conf, 4, "EMA 50 / 200", emaDir == 1 ? "▲ alinhadas, preço acima" : emaDir == -1 ? "▼ alinhadas, preço abaixo" : "— sem alinhamento", f_dirSt(emaDir, 1), f_dirSt(emaDir, -1))
-    // premium / discount no dealing range
-    float pdNow = na(drEq) ? na : (close - drLo) / (drHi - drLo)
-    string pdTxt = na(pdNow) ? "—" : (pdNow < 0.5 ? "Discount " : "Premium ") + str.tostring(pdNow * 100, "0") + "% do range"
-    f_row(conf, 5, "Premium / Discount", pdTxt, na(pdNow) ? 0 : pdNow < 0.5 ? 1 : -1, na(pdNow) ? 0 : pdNow > 0.5 ? 1 : -1)
-    // liquidez varrida à espera de CHoCH
-    bool sslSw = upS.swOn
-    bool bslSw = dnS.swOn
-    string swTxt = sslSw and bslSw ? "SSL e BSL varridas" : sslSw ? "SSL varrida há " + str.tostring(bar_index - upS.swBar) + " velas" : bslSw ? "BSL varrida há " + str.tostring(bar_index - dnS.swBar) + " velas" : "nenhuma recente"
-    f_row(conf, 6, "Liquidez varrida", swTxt, sslSw ? 1 : 0, bslSw ? 1 : 0)
-    f_row(conf, 7, "Preço numa zona", inBullZ or inBearZ ? inZTxt : "fora das zonas ativas", inBullZ ? 1 : 0, inBearZ ? 1 : 0)
+confPos = confPosIn == "Superior esquerdo" ? position.top_left : confPosIn == "Inferior direito" ? position.bottom_right : confPosIn == "Inferior esquerdo" ? position.bottom_left : confPosIn == "Meio à direita" ? position.middle_right : position.top_right
+confFs  = confSizeIn == "Muito pequeno" ? size.tiny : confSizeIn == "Normal" ? size.normal : size.small
+var table conf = table.new(confPos, 2, 16, bgcolor = color.new(#131722, 10), frame_color = color.new(#B8860B, 40), frame_width = 1, border_color = color.new(color.gray, 85), border_width = 1)
+if barstate.islast and showConfIn
+    // nota ao vivo para os dois lados (a zona conta se o preço estiver dentro de uma zona desse lado)
+    [nB, gB] = f_grade(1, pdNow, inBullZ)
+    [nS, gS] = f_grade(-1, pdNow, inBearZ)
+    table.cell(conf, 0, 0, "NF SMC · " + syminfo.ticker + " " + timeframe.period, text_color = color.white, text_size = confFs, bgcolor = color.new(#B8860B, 25), text_halign = text.align_left)
+    table.cell(conf, 1, 0, str.format_time(time_close, "HH:mm", NY) + " NY", text_color = color.white, text_size = confFs, bgcolor = color.new(#B8860B, 25))
+    // nota no topo: é o que interessa primeiro
+    table.cell(conf, 0, 1, "COMPRA  " + gB, text_color = gB == "A+" or gB == "A" ? color.white : color.new(color.white, 30), text_size = confFs, bgcolor = f_gradeCol(gB, 1), text_halign = text.align_left)
+    table.cell(conf, 1, 1, str.tostring(nB) + "/12", text_color = color.white, text_size = confFs, bgcolor = f_gradeCol(gB, 1))
+    table.cell(conf, 0, 2, "VENDA  " + gS, text_color = gS == "A+" or gS == "A" ? color.white : color.new(color.white, 30), text_size = confFs, bgcolor = f_gradeCol(gS, -1), text_halign = text.align_left)
+    table.cell(conf, 1, 2, str.tostring(nS) + "/12", text_color = color.white, text_size = confFs, bgcolor = f_gradeCol(gS, -1))
+    // tendência
+    f_c(conf, 3, "HTF " + htfTf, f_dirTxt(htfBias), htfBias, confFs)
+    f_c(conf, 4, "Estrutura " + timeframe.period, lastBos == 0 ? "—" : (lastBos == 1 ? "▲ " : "▼ ") + bosTyp, lastBos, confFs)
+    f_c(conf, 5, "D1 (EMA 10)", f_dirTxt(dTrend), dTrend, confFs)
+    f_c(conf, 6, "EMA 50 / 200", f_dirTxt(emaDir), emaDir, confFs)
+    f_c(conf, 7, "RSI 14", str.tostring(rsi, "0") + (rsi >= 70 ? " sobrecompra" : rsi <= 30 ? " sobrevenda" : ""), rsiDir, confFs)
+    // localização do preço
+    bool oteB = not na(pdNow) and pdNow >= 0.21 and pdNow <= 0.38
+    bool oteS = not na(pdNow) and pdNow >= 0.62 and pdNow <= 0.79
+    f_c(conf, 8, "Premium / Discount", na(pdNow) ? "—" : (pdNow < 0.5 ? "Discount " : "Premium ") + str.tostring(pdNow * 100, "0") + "%" + (oteB or oteS ? " · OTE" : ""), na(pdNow) ? 0 : pdNow < 0.5 ? 1 : -1, confFs)
+    int sslAge = na(upS.swBar) ? 9999 : bar_index - upS.swBar
+    int bslAge = na(dnS.swBar) ? 9999 : bar_index - dnS.swBar
+    bool sslR  = sslAge <= expIn
+    bool bslR  = bslAge <= expIn
+    f_c(conf, 9, "Liquidez varrida", sslR and (not bslR or sslAge <= bslAge) ? "SSL há " + str.tostring(sslAge) + " velas" : bslR ? "BSL há " + str.tostring(bslAge) + " velas" : "nenhuma recente", sslR and (not bslR or sslAge <= bslAge) ? 1 : bslR ? -1 : 0, confFs)
+    f_c(conf, 10, "Zona OB / FVG", inBullZ ? inZTxt : inBearZ ? inZTxt : "fora de zonas", inBullZ ? 1 : inBearZ ? -1 : 0, confFs)
     // tempo e condições
-    int sKZ = f_inKZ(eMin) ? 1 : f_inLNY(eMin) ? 0 : -1
-    f_row(conf, 8, "Sessão", f_sessTxt(eMin), sKZ, sKZ)
-    bool nwNow = f_inNews(eMin)
-    f_row(conf, 9, "Notícias (" + news1In + ", " + news2In + ")", nwNow ? "dentro de uma janela" : "fora das janelas", nwNow ? -1 : 1, nwNow ? -1 : 1)
-    int sVol = na(atrPct) ? 0 : volOk ? 1 : -1
-    f_row(conf, 10, "Volatilidade", "ATR " + str.tostring(atr, format.mintick) + " · percentil " + (na(atrPct) ? "—" : str.tostring(atrPct, "0")), sVol, sVol)
-    // convergência
-    int cb = (htfBias == 1 ? 1 : 0) + (lastBos == 1 ? 1 : 0) + (dTrend == 1 ? 1 : 0) + (emaDir == 1 ? 1 : 0) + (not na(pdNow) and pdNow < 0.5 ? 1 : 0) + (sslSw ? 1 : 0) + (inBullZ ? 1 : 0) + (sKZ == 1 ? 1 : 0) + (nwNow ? 0 : 1) + (sVol == 1 ? 1 : 0)
-    int cs = (htfBias == -1 ? 1 : 0) + (lastBos == -1 ? 1 : 0) + (dTrend == -1 ? 1 : 0) + (emaDir == -1 ? 1 : 0) + (not na(pdNow) and pdNow > 0.5 ? 1 : 0) + (bslSw ? 1 : 0) + (inBearZ ? 1 : 0) + (sKZ == 1 ? 1 : 0) + (nwNow ? 0 : 1) + (sVol == 1 ? 1 : 0)
-    string verdict = cb >= 7 and cb - cs >= 3 ? "COMPRAS de alta qualidade" : cs >= 7 and cs - cb >= 3 ? "VENDAS de alta qualidade" : cb >= 5 and cb > cs ? "inclinação compradora" : cs >= 5 and cs > cb ? "inclinação vendedora" : "sem convergência · esperar"
-    color vbg = color.new(#B8860B, 70)
-    color vtx = str.startswith(verdict, "COMPRAS") ? bullC : str.startswith(verdict, "VENDAS") ? bearC : color.white
-    table.cell(conf, 0, 11, "CONVERGÊNCIA", text_color = color.white, text_size = size.small, text_halign = text.align_left, bgcolor = vbg)
-    table.cell(conf, 1, 11, verdict, text_color = vtx, text_size = size.small, text_halign = text.align_left, bgcolor = vbg)
-    table.cell(conf, 2, 11, str.tostring(cb) + "/10", text_color = cb >= 7 ? bullC : color.white, text_size = size.small, bgcolor = vbg)
-    table.cell(conf, 3, 11, str.tostring(cs) + "/10", text_color = cs >= 7 ? bearC : color.white, text_size = size.small, bgcolor = vbg)
-    // liquidez por cima e por baixo do preço (alvos naturais)
-    float  lqU  = na
-    float  lqD  = na
-    string lqUT = ""
-    string lqDT = ""
+    table.cell(conf, 0, 11, "Sessão", text_color = color.new(color.white, 25), text_size = confFs, text_halign = text.align_left)
+    table.cell(conf, 1, 11, f_sessTxt(eMin), text_color = kzNow ? hitC : neutC, text_size = confFs, text_halign = text.align_left)
+    table.cell(conf, 0, 12, "Notícias", text_color = color.new(color.white, 25), text_size = confFs, text_halign = text.align_left)
+    table.cell(conf, 1, 12, newsNow ? "⚠ janela de notícias" : "ok", text_color = newsNow ? color.orange : neutC, text_size = confFs, text_halign = text.align_left)
+    table.cell(conf, 0, 13, "Volatilidade", text_color = color.new(color.white, 25), text_size = confFs, text_halign = text.align_left)
+    table.cell(conf, 1, 13, "ATR " + str.tostring(atr / pipSz, "0.0") + " pips · p" + (na(atrPct) ? "—" : str.tostring(atrPct, "0")), text_color = volOk ? neutC : color.orange, text_size = confFs, text_halign = text.align_left)
+    // liquidez por cima e por baixo do preço (alvos naturais), em pips
+    float lqU = na
+    float lqD = na
     for v in upS.phP
         if v > close and (na(lqU) or v < lqU)
-            lqU  := v
-            lqUT := "swing alto"
+            lqU := v
     if not na(pdh) and pdh > close and (na(lqU) or pdh < lqU)
-        lqU  := pdh
-        lqUT := "PDH"
+        lqU := pdh
     for v in upS.plP
         if v < close and (na(lqD) or v > lqD)
-            lqD  := v
-            lqDT := "swing baixo"
+            lqD := v
     if not na(pdl) and pdl < close and (na(lqD) or pdl > lqD)
-        lqD  := pdl
-        lqDT := "PDL"
-    f_info(conf, 12, "Liquidez acima (BSL)", na(lqU) ? "—" : lqUT + " " + str.tostring(lqU, format.mintick) + "  (+" + str.tostring((lqU - close) / pipSz, "0.0") + " pips · " + str.tostring((lqU - close) / atr, "0.0") + " ATR)")
-    f_info(conf, 13, "Liquidez abaixo (SSL)", na(lqD) ? "—" : lqDT + " " + str.tostring(lqD, format.mintick) + "  (−" + str.tostring((close - lqD) / pipSz, "0.0") + " pips · " + str.tostring((close - lqD) / atr, "0.0") + " ATR)")
-    // ordem atual
-    string live = kState
-    if kState == "PENDENTE"
-        live := live + " · a " + str.tostring(math.abs(close - kE) / pipSz, "0.0") + " pips da entrada"
-    else if kState == "ABERTA" and strategy.position_size != 0
-        live := live + " · " + f_sgn((close - strategy.position_avg_price) * kDir / kR, "0.00") + "R · stop " + stopTxt
-    f_info(conf, 14, "Ordem", kName == "" ? "nenhuma ainda" : kName + (kDir == 1 ? " ▲ " : " ▼ ") + live)
-    f_info(conf, 15, "Entrada / Stop", kName == "" ? "—" : str.tostring(kE, format.mintick) + " / " + str.tostring(curStop, format.mintick) + "  (risco " + str.tostring(kR / pipSz, "0.0") + " pips · " + str.tostring(kR / atr, "0.0") + " ATR)")
-    string tpsTxt = ""
-    if kName != "" and tpN > 0
-        for k = 0 to tpN - 1
-            tpsTxt := tpsTxt + (k > 0 ? "  " : "") + "TP" + str.tostring(k + 1) + (tpHit.get(k) ? "✔ " : " ") + str.tostring(tpPx.get(k), format.mintick)
-    f_info(conf, 16, "Alvos", kName == "" ? "—" : tpN == 0 ? "fecho por hora (ASIA)" : tpsTxt)
-    f_info(conf, 17, "Hoje", str.tostring(dayTrades) + " trades · " + f_sgn(dayPnl, "0.00") + "%" + (dayBlocked ? " · BLOQUEADO" : ""))
-
-// ── resultados por setup (canto inferior direito, opcional)
-var table res = table.new(position.bottom_right, 6, 9, bgcolor = color.new(#131722, 5), frame_color = color.new(#B8860B, 40), frame_width = 1, border_color = color.new(color.gray, 82), border_width = 1)
-if barstate.islast and showResIn
-    array<string> names = array.from("OB", "FVG", "RETESTE", "SWEEP", "DUPLO", "ASIA")
-    array<int>    cnt   = array.new<int>(7, 0)
-    array<int>    win   = array.new<int>(7, 0)
-    array<float>  gw    = array.new<float>(7, 0.0)
-    array<float>  gl    = array.new<float>(7, 0.0)
-    array<float>  rs    = array.new<float>(7, 0.0)
-    // soma as partes (TP parciais + resto) de cada trade; o trade ainda aberto fica de fora
-    map<string, float> pnlId = map.new<string, float>()
-    int nt = strategy.closedtrades
-    if nt > 0
-        for k = 0 to nt - 1
-            string eid = strategy.closedtrades.entry_id(k)
-            if eid != openId
-                pnlId.put(eid, nz(pnlId.get(eid)) + strategy.closedtrades.profit(k))
-    for tk in pnlId.keys()
-        float pr = pnlId.get(tk)
-        int   ix = names.indexof(str.split(tk, " ").get(0))
-        float rc = riskCash.get(tk)
-        float rr = not na(rc) and rc > 0 ? pr / rc : 0.0
-        if ix >= 0
-            f_acc(cnt, win, gw, gl, rs, ix, pr, rr)
-        f_acc(cnt, win, gw, gl, rs, 6, pr, rr)
-    color hd = color.new(#B8860B, 25)
-    array<string> hdr = array.from("Resultados", "Trades", "Ganhas", "PF", "Lucro", "R/trade")
-    for c = 0 to 5
-        table.cell(res, c, 0, hdr.get(c), text_color = color.white, text_size = size.small, bgcolor = hd)
-    for k = 0 to 6
-        int   n   = cnt.get(k)
-        float net = gw.get(k) - gl.get(k)
-        color vc  = n == 0 ? neutC : net > 0 ? bullC : bearC
-        color bg  = k == 6 ? color.new(#B8860B, 70) : noCol
-        table.cell(res, 0, k + 1, k == 6 ? "TOTAL" : names.get(k), text_color = color.white, text_size = size.small, text_halign = text.align_left, bgcolor = bg)
-        table.cell(res, 1, k + 1, str.tostring(n), text_color = color.white, text_size = size.small, bgcolor = bg)
-        table.cell(res, 2, k + 1, n > 0 ? str.tostring(win.get(k) * 100.0 / n, "0") + "%" : "—", text_color = color.white, text_size = size.small, bgcolor = bg)
-        table.cell(res, 3, k + 1, gl.get(k) > 0 ? str.tostring(gw.get(k) / gl.get(k), "0.00") : n > 0 ? "∞" : "—", text_color = vc, text_size = size.small, bgcolor = bg)
-        table.cell(res, 4, k + 1, n > 0 ? str.tostring(net, "0") : "—", text_color = vc, text_size = size.small, bgcolor = bg)
-        table.cell(res, 5, k + 1, n > 0 ? f_sgn(rs.get(k) / n, "0.00") : "—", text_color = vc, text_size = size.small, bgcolor = bg)
-    table.cell(res, 0, 8, "Max drawdown", text_color = color.white, text_size = size.small, text_halign = text.align_left)
-    table.cell(res, 1, 8, str.tostring(strategy.max_drawdown, "0") + " (" + str.tostring(strategy.max_drawdown / strategy.initial_capital * 100, "0.0") + "%)", text_color = color.white, text_size = size.small)
+        lqD := pdl
+    table.cell(conf, 0, 14, "Liquidez ▲ / ▼", text_color = color.new(color.white, 25), text_size = confFs, text_halign = text.align_left)
+    table.cell(conf, 1, 14, (na(lqU) ? "—" : "+" + str.tostring((lqU - close) / pipSz, "0")) + " / " + (na(lqD) ? "—" : "−" + str.tostring((close - lqD) / pipSz, "0")) + " pips", text_color = neutC, text_size = confFs, text_halign = text.align_left)
+    // ordem atual (uma linha)
+    string ordTxt = kName == "" ? "nenhuma" : kName + (kDir == 1 ? " ▲ " : " ▼ ") + kState
+    if kState == "ABERTA" and strategy.position_size != 0
+        ordTxt := ordTxt + " " + f_sgn((close - strategy.position_avg_price) * kDir / kR, "0.0") + "R"
+    table.cell(conf, 0, 15, "Ordem", text_color = color.new(color.white, 25), text_size = confFs, text_halign = text.align_left)
+    table.cell(conf, 1, 15, ordTxt, text_color = kDir == 1 ? bullC : kDir == -1 ? bearC : neutC, text_size = confFs, text_halign = text.align_left)

@@ -1,9 +1,9 @@
-"""Testes das regras-chave da v5. Correr: python3 bot/test_smc_rules.py"""
+"""Testes das regras-chave da v6. Correr: python3 bot/test_smc_rules.py"""
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from smc_rules import fvg, zone_entry, in_discount, pip_size, qty_step, position_qty  # noqa: E402
+from smc_rules import fvg, zone_entry, in_discount, pip_size, qty_step, position_qty, grade  # noqa: E402
 
 
 def test_fvg_colors_of_outer_candles_do_not_matter():
@@ -78,6 +78,29 @@ def test_crypto_fractional_qty():
     # BTC: 100 de risco com stop de 500 → 0.2 BTC; com passo 1 seria recusado
     assert position_qty(10000, 1.0, 500.0, 1.0, 1.0) is None
     assert abs(position_qty(10000, 1.0, 500.0, 1.0, qty_step("crypto")) - 0.2) < 1e-9
+
+
+KEYS = ["htf", "bos", "d1", "ema", "rsi", "pd", "ote", "liq", "zone", "kz", "no_news", "vol"]
+
+
+def _pts(false_keys=()):
+    return {k: k not in false_keys for k in KEYS}
+
+
+def test_grade_a_plus_needs_htf_and_pd():
+    assert grade(_pts()) == (12, "A+")
+    assert grade(_pts(["ote", "rsi"])) == (10, "A+")
+    # 10 pontos mas contra o HTF → não é A+, fica A (D1 a favor)
+    assert grade(_pts(["htf", "ote"])) == (10, "A")
+    # 10 pontos mas em premium para uma compra → A
+    assert grade(_pts(["pd", "ote"])) == (10, "A")
+
+
+def test_grade_a_b_c():
+    assert grade(_pts(["ote", "rsi", "vol", "kz"])) == (8, "A")
+    assert grade(_pts(["htf", "d1", "ote", "rsi"])) == (8, "B")     # 8 pontos sem HTF nem D1
+    assert grade(_pts(["ote", "rsi", "vol", "kz", "liq", "zone"])) == (6, "B")
+    assert grade(_pts(["ote", "rsi", "vol", "kz", "liq", "zone", "ema"])) == (5, "C")
 
 
 if __name__ == "__main__":

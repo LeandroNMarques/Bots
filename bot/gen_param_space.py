@@ -1,5 +1,5 @@
 # Gera bot/param_space.json a partir dos inputs do .pine (títulos exatos do TradingView).
-# Uso: python3 bot/gen_param_space.py tradingview/NunoForex_SMC_Lab_v5.pine bot/param_space.json
+# Uso: python3 bot/gen_param_space.py tradingview/NunoForex_SMC_Lab_v6.pine bot/param_space.json
 import re, json, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 groups = dict(re.findall(r'^(G\d) = "(.*)"$', src, re.M))
@@ -15,7 +15,7 @@ opt = {
  "swingIn": [3, 10, 1], "intLenIn": [2, 5, 1], "tolEqIn": [0.1, 0.5, 0.05], "expIn": [10, 60, 10],
 }
 skip_types = {"color"}
-fixed = {"winIn", "showTrades", "showExits", "pipIn", "zoneLifeIn", "aheadHIn", "showConfIn", "showResIn", "showPdIn", "pdOffIn", "pendModeIn", "botKeyIn", "alertFmtIn", "showZones", "showLvl", "news1In", "news2In", "fromIn", "toIn", "riskIn", "qtyStepIn"}
+fixed = {"winIn", "showTrades", "showExits", "pipIn", "zoneLifeIn", "aheadHIn", "showConfIn", "confPosIn", "confSizeIn", "showPdIn", "pdOffIn", "pendModeIn", "botKeyIn", "alertFmtIn", "showZones", "showLvl", "news1In", "news2In", "fromIn", "toIn", "riskIn", "qtyStepIn"}
 out = []
 for var, typ, args in pat.findall(src):
     if typ in skip_types: continue
@@ -37,7 +37,7 @@ for var, typ, args in pat.findall(src):
     elif typ in ("bool", "string"): item["optimize"] = True
     else: item["optimize"] = False
     out.append(item)
-doc = {"strategy": "NunoForex SMC Lab v5", "pine_file": "tradingview/NunoForex_SMC_Lab_v5.pine",
+doc = {"strategy": "NunoForex SMC Lab v6", "pine_file": "tradingview/NunoForex_SMC_Lab_v6.pine",
        "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
        "inputs": out}
 json.dump(doc, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)

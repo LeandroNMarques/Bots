@@ -1,6 +1,6 @@
 # Integração com o bot de IA (fase 2)
 
-A v5 da estratégia foi preparada para três usos do bot:
+A v6 da estratégia foi preparada para três usos do bot:
 
 1. **Executar:** receber os sinais por webhook e espelhar a estratégia num broker (demo primeiro).
 2. **Aprender:** usar as features exportadas e a lista de trades para treinar um classificador ou filtro de sinais.
@@ -10,7 +10,7 @@ A v5 da estratégia foi preparada para três usos do bot:
 
 ## 1. Alertas (webhook)
 
-**Como criar no TradingView:** Alerta → Condição: `NF SMC Lab v5` → **"alert() function calls only"** → Webhook URL do bot. Põe uma chave em *⑥ Bot e alertas → Chave do bot*.
+**Como criar no TradingView:** Alerta → Condição: `NF SMC Lab v6` → **"alert() function calls only"** → Webhook URL do bot. Põe uma chave em *⑥ Bot e alertas → Chave do bot*.
 
 Em cada fecho de vela com eventos é enviada **uma mensagem**:
 
@@ -26,12 +26,12 @@ Em cada fecho de vela com eventos é enviada **uma mensagem**:
   "price": 2654.31,
   "events": [
     {"event": "cancel", "id": "FVG C #41", "reason": "substituído"},
-    {"event": "entry", "id": "OB C #42", "setup": "OB", "side": "buy", "order": "limit",
+    {"event": "entry", "id": "OB C #42", "setup": "OB", "grade": "A+", "side": "buy", "order": "limit",
      "entry": 2651.20, "sl": 2647.85, "tps": [2654.55, 2657.90], "tps_qty": [14, null],
      "qty": 29, "risk_pct": 1, "risk_px": 3.35, "expire_bars": 30, "invalid": 2648.52,
      "time_exit": false,
      "f": {"atr": 2.41, "atr_pct": 63.2, "htf": 1, "d1": 1, "sess": 2,
-           "pd": 0.31, "ema_dist": 1.85, "risk_atr": 1.39, "sweep": true, "disp_x": 1.6, "bos": 1}}
+           "pd": 0.31, "ema_dist": 1.85, "risk_atr": 1.39, "sweep": true, "disp_x": 1.6, "bos": 1, "rsi": 58.2, "conf": 10}}
   ]
 }
 ```

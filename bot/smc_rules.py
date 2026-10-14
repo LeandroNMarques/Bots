@@ -62,3 +62,19 @@ def position_qty(equity, risk_pct, stop_dist, point_value, step):
     if raw < step:
         return None
     return (raw // step) * step
+
+
+def grade(points):
+    """Nota da entrada (igual a f_grade no .pine).
+
+    points: dict com 12 booleanos: htf, bos, d1, ema, rsi, pd, ote, liq, zone, kz, no_news, vol.
+    A+ : ≥ 10 pontos com HTF e P/D a favor · A : ≥ 8 com HTF ou D1 a favor · B : ≥ 6 · C : resto.
+    """
+    n = sum(1 for v in points.values() if v)
+    if n >= 10 and points["htf"] and points["pd"]:
+        return n, "A+"
+    if n >= 8 and (points["htf"] or points["d1"]):
+        return n, "A"
+    if n >= 6:
+        return n, "B"
+    return n, "C"

@@ -85,6 +85,7 @@
           "then": {
             "required": [
               "setup",
+              "grade",
               "side",
               "order",
               "entry",
@@ -224,6 +225,18 @@
                       1
                     ],
                     "description": "Direção do último BOS no timeframe do gráfico"
+                  },
+                  "rsi": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "conf": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 12,
+                    "description": "Pontos de confluência a favor (0–12)"
                   }
                 }
               },
@@ -245,6 +258,15 @@
                   ]
                 },
                 "description": "Quantidade a fechar em cada TP; null = o resto (último TP)"
+              },
+              "grade": {
+                "enum": [
+                  "A+",
+                  "A",
+                  "B",
+                  "C"
+                ],
+                "description": "Nota da entrada pelos 12 pontos de confluência (a v5 não envia este campo)"
               }
             }
           }

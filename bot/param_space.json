@@ -1,6 +1,6 @@
 {
-  "strategy": "NunoForex SMC Lab v5",
-  "pine_file": "tradingview/NunoForex_SMC_Lab_v5.pine",
+  "strategy": "NunoForex SMC Lab v6",
+  "pine_file": "tradingview/NunoForex_SMC_Lab_v6.pine",
   "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
   "inputs": [
     {
@@ -312,6 +312,20 @@
         "max": 100,
         "step": 5
       }
+    },
+    {
+      "var": "minGradeIn",
+      "title": "Qualidade mínima da entrada",
+      "group": "③ Filtros de contexto (também cancelam a ordem limite pendente)",
+      "type": "string",
+      "default": "Todas",
+      "options": [
+        "Todas",
+        "B ou melhor",
+        "A ou melhor",
+        "Só A+"
+      ],
+      "optimize": true
     },
     {
       "var": "pendModeIn",
@@ -806,18 +820,38 @@
     },
     {
       "var": "showConfIn",
-      "title": "Painel de confluências (canto superior direito)",
+      "title": "Painel de confluências",
       "group": "⑦ Visual",
       "type": "bool",
       "default": true,
       "optimize": false
     },
     {
-      "var": "showResIn",
-      "title": "Resultados por setup (canto inferior direito)",
+      "var": "confPosIn",
+      "title": "Posição do painel",
       "group": "⑦ Visual",
-      "type": "bool",
-      "default": false,
+      "type": "string",
+      "default": "Superior direito",
+      "options": [
+        "Superior direito",
+        "Superior esquerdo",
+        "Inferior direito",
+        "Inferior esquerdo",
+        "Meio à direita"
+      ],
+      "optimize": false
+    },
+    {
+      "var": "confSizeIn",
+      "title": "Tamanho do texto do painel",
+      "group": "⑦ Visual",
+      "type": "string",
+      "default": "Pequeno",
+      "options": [
+        "Muito pequeno",
+        "Pequeno",
+        "Normal"
+      ],
       "optimize": false
     }
   ]
