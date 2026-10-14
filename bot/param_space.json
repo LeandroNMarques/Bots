@@ -1,6 +1,6 @@
 {
-  "strategy": "NunoForex SMC Lab v8",
-  "pine_file": "tradingview/NunoForex_SMC_Lab_v8.pine",
+  "strategy": "NunoForex SMC Lab v9",
+  "pine_file": "tradingview/NunoForex_SMC_Lab_v9.pine",
   "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
   "inputs": [
     {
@@ -802,7 +802,7 @@
     },
     {
       "var": "showObAll",
-      "title": "Marcar todas as OB (também sem sweep, de continuação) — só marcação",
+      "title": "Todas as OB como POI (também sem sweep, de continuação)",
       "group": "⑦ Visual",
       "type": "bool",
       "default": true,
@@ -810,7 +810,7 @@
     },
     {
       "var": "showFvgAll",
-      "title": "Marcar todos os FVG — só marcação",
+      "title": "Todos os FVG como POI",
       "group": "⑦ Visual",
       "type": "bool",
       "default": true,
@@ -818,11 +818,19 @@
     },
     {
       "var": "showSwIn",
-      "title": "Marcar liquidity sweeps (SSL / BSL)",
+      "title": "Marcar liquidity sweeps (SSL / BSL) — desaparecem com a validade das zonas",
       "group": "⑦ Visual",
       "type": "bool",
       "default": true,
       "optimize": true
+    },
+    {
+      "var": "maxPoiIn",
+      "title": "Máximo de POI por lado (os mais importantes e mais recentes)",
+      "group": "⑦ Visual",
+      "type": "int",
+      "default": 3,
+      "optimize": false
     },
     {
       "var": "zoneLifeIn",
@@ -898,7 +906,7 @@
     },
     {
       "var": "showSessIn",
-      "title": "Relógio de sessões no painel",
+      "title": "Sessões no painel",
       "group": "⑦ Visual",
       "type": "bool",
       "default": true,

@@ -1,5 +1,10 @@
 # NunoForex SMC Lab v8: o que mudou e como usar
 
+## v9: gráfico limpo e painel com sessões
+
+- **No máximo 3 POI por lado** (configurável), os mais importantes e mais recentes: OB e sweep+FVG primeiro, depois FVG/reteste de um BOS, depois os restantes FVG. As zonas que saem são apagadas e não dão entrada; um POI que já está "A TESTAR" nunca é apagado. Liquidity sweeps: só os 2 mais recentes.
+- **Painel de 4 colunas** com as sessões no topo (hora local de cada praça; a sessão aberta a verde), a nota de compra/venda, o contexto em pares, o POI mais próximo de cada lado e a ordem.
+
 ## v8: todas as zonas SMC como POI e painel compacto
 
 - **Todas as OB e todos os FVG são POI**, incluindo as OB de continuação nos pullbacks (sem sweep). Quando o preço lá chega com confirmação (nota mínima, vela de reação, discount/premium), **dão entrada** como qualquer outro POI. Com "OB: exigir sweep" ligado, as OB sem sweep ficam só marcadas.

@@ -1,7 +1,7 @@
-# Handover: NunoForex SMC Lab v8
+# Handover: NunoForex SMC Lab v9
 
 **Data:** 14/10/2026 · **Branch:** `claude/smc-gold-trading-indicator-24szce` · **PR:** [LeandroNMarques/Bots#1](https://github.com/LeandroNMarques/Bots/pull/1)
-**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v8.pine` (Pine Script v6, `strategy()`, 1367 linhas, multi-ativo; desenhado para XAUUSD M15/M5)
+**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v9.pine` (Pine Script v6, `strategy()`, 1367 linhas, multi-ativo; desenhado para XAUUSD M15/M5)
 
 ---
 
@@ -39,6 +39,13 @@
 
 Não se remove, desliga ou altera nada que o Nuno não tenha pedido: valores por defeito, setups, filtros, regras de entrada, invalidação e validade das zonas. Cada versão só acrescenta ou corrige o que foi pedido. Antes de entregar, comparar com a versão anterior e listar todas as diferenças.
 (Na conversa, "reversão" = regressão no código, não reversão de mercado. A v8 rejeitada desligou setups por causa desse equívoco.)
+
+## v9: o que mudou face à v8
+
+| Pedido | Implementação |
+|---|---|
+| Gráfico mais limpo: "as mais importantes e as mais recentes, nem oito nem oitenta" | Máximo de POI por lado (`maxPoiIn`, 3). Prioridade: OB e sweep+FVG (2) > FVG / reteste de um BOS (1) > restantes FVG (0); em empate, o mais recente. As zonas que saem são apagadas e não dão entrada; um POI "A TESTAR" nunca é apagado pelo limite. Liquidity sweeps: só os 2 mais recentes |
+| Sessões como no print | Painel no formato de 4 colunas: sessões no topo (Sydney, Tóquio, Londres, Nova Iorque, com a hora local de cada praça; a aberta fica a verde), nota de compra/venda, contexto em pares (HTF/estrutura, D1/EMA, RSI/P-D, liquidez/zona, sessão/notícias, ATR/liquidez ▲▼), POI mais próximo de cada lado, ordem e rodapé |
 
 ## v8: o que mudou face à v7
 
@@ -235,13 +242,13 @@ Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json`.
 
 | Ficheiro | Conteúdo |
 |---|---|
-| `tradingview/NunoForex_SMC_Lab_v8.pine` | Estratégia atual |
+| `tradingview/NunoForex_SMC_Lab_v9.pine` | Estratégia atual |
 | `tradingview/NunoForex_SMC_Lab_v1.pine` | Original (referência) |
-| `docs/HANDOVER_v8.md` | Este documento |
+| `docs/HANDOVER_v9.md` | Este documento |
 | `docs/ANALISE_E_MELHORIAS.md` | Respostas SMC (FVG, OB), correções, guia do painel e da nota, método de teste |
 | `docs/BOT_INTEGRACAO.md` | Alertas, features para treino, arquitetura do bot |
 | `bot/smc_rules.py`, `bot/test_smc_rules.py` | Réplica Python das regras-chave (incl. `poi_step`) e os 16 testes (`python3 bot/test_smc_rules.py`) |
 | `bot/alert_schema.json` | JSON Schema dos alertas |
 | `bot/param_space.json`, `bot/gen_param_space.py` | Espaço de parâmetros e o seu gerador |
 
-**Validar a sintaxe localmente:** instala `pynescript` com `pip install pynescript` e corre `python3 -c "from pynescript.ast import parse; parse(open('tradingview/NunoForex_SMC_Lab_v8.pine').read())"`. Demora alguns minutos.
+**Validar a sintaxe localmente:** instala `pynescript` com `pip install pynescript` e corre `python3 -c "from pynescript.ast import parse; parse(open('tradingview/NunoForex_SMC_Lab_v9.pine').read())"`. Demora alguns minutos.
