@@ -1,9 +1,9 @@
-"""Testes das regras-chave da v6. Correr: python3 bot/test_smc_rules.py"""
+"""Testes das regras-chave da v7. Correr: python3 bot/test_smc_rules.py"""
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from smc_rules import fvg, zone_entry, in_discount, pip_size, qty_step, position_qty, grade  # noqa: E402
+from smc_rules import fvg, zone_entry, in_discount, pip_size, qty_step, position_qty, grade, poi_step  # noqa: E402
 
 
 def test_fvg_colors_of_outer_candles_do_not_matter():
@@ -101,6 +101,32 @@ def test_grade_a_b_c():
     assert grade(_pts(["htf", "d1", "ote", "rsi"])) == (8, "B")     # 8 pontos sem HTF nem D1
     assert grade(_pts(["ote", "rsi", "vol", "kz", "liq", "zone"])) == (6, "B")
     assert grade(_pts(["ote", "rsi", "vol", "kz", "liq", "zone", "ema"])) == (5, "C")
+
+
+def test_poi_waits_until_price_reaches_entry():
+    assert poi_step(1, 1.1010, 1.1030, 1.1020, 1.1000, None, 10, 3, 4, 3) == (None, "espera")
+
+
+def test_poi_enters_on_touch_with_reaction_and_strong_grade():
+    # toca 1.1000 (mínimo 1.0995) e fecha acima (1.1008) com nota A (rank 3) ≥ mínimo A
+    assert poi_step(1, 1.0995, 1.1010, 1.1008, 1.1000, None, 10, 3, 3, 3) == (10, "entra")
+
+
+def test_poi_needs_reaction_close():
+    # tocou mas fechou abaixo da entrada → continua a testar
+    assert poi_step(1, 1.0990, 1.1005, 1.0995, 1.1000, None, 10, 3, 4, 3) == (10, "a testar")
+    # na vela seguinte reage → entra
+    assert poi_step(1, 1.0992, 1.1012, 1.1006, 1.1000, 10, 11, 3, 4, 3) == (10, "entra")
+
+
+def test_poi_weak_grade_does_not_enter_and_expires():
+    assert poi_step(1, 1.0995, 1.1010, 1.1008, 1.1000, None, 10, 3, 2, 3) == (10, "a testar")   # nota B < A
+    assert poi_step(1, 1.0995, 1.1010, 1.1008, 1.1000, 10, 13, 3, 4, 3) == (10, "expirou")    # passou a janela
+
+
+def test_poi_sell_side():
+    # POI de venda em 1.2000: máximo chega a 1.2004, fecha abaixo (1.1995) com A+
+    assert poi_step(-1, 1.1990, 1.2004, 1.1995, 1.2000, None, 5, 3, 4, 3) == (5, "entra")
 
 
 if __name__ == "__main__":

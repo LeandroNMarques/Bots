@@ -78,3 +78,21 @@ def grade(points):
     if n >= 6:
         return n, "B"
     return n, "C"
+
+
+def poi_step(direction, low, high, close, entry, armed_bar, bar, win, grade_rank, min_rank, react=True):
+    """Um passo do monitor de um POI (igual ao bloco POI do .pine).
+
+    Devolve (armed_bar, estado) com estado em: "espera", "a testar", "entra", "expirou".
+    """
+    reached = low <= entry if direction == 1 else high >= entry
+    if armed_bar is None and reached:
+        armed_bar = bar
+    if armed_bar is None:
+        return None, "espera"
+    if bar - armed_bar >= win:
+        return armed_bar, "expirou"
+    reacted = (not react) or (close > entry if direction == 1 else close < entry)
+    if reacted and grade_rank >= min_rank:
+        return armed_bar, "entra"
+    return armed_bar, "a testar"

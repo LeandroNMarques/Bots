@@ -1,6 +1,6 @@
 # Integração com o bot de IA (fase 2)
 
-A v6 da estratégia foi preparada para três usos do bot:
+A v7 da estratégia foi preparada para três usos do bot:
 
 1. **Executar:** receber os sinais por webhook e espelhar a estratégia num broker (demo primeiro).
 2. **Aprender:** usar as features exportadas e a lista de trades para treinar um classificador ou filtro de sinais.
@@ -10,7 +10,7 @@ A v6 da estratégia foi preparada para três usos do bot:
 
 ## 1. Alertas (webhook)
 
-**Como criar no TradingView:** Alerta → Condição: `NF SMC Lab v6` → **"alert() function calls only"** → Webhook URL do bot. Põe uma chave em *⑥ Bot e alertas → Chave do bot*.
+**Como criar no TradingView:** Alerta → Condição: `NF SMC Lab v7` → **"alert() function calls only"** → Webhook URL do bot. Põe uma chave em *⑥ Bot e alertas → Chave do bot*.
 
 Em cada fecho de vela com eventos é enviada **uma mensagem**:
 
@@ -40,7 +40,7 @@ Em cada fecho de vela com eventos é enviada **uma mensagem**:
 
 | `event` | Quando | Ação do bot |
 |---|---|---|
-| `entry` | Um setup passou todos os filtros | `market`: entra já. `limit`: coloca a limite em `entry`. Envia o SL e os TP ao broker: cada `tps[i]` fecha `tps_qty[i]`, e o último (`null`) fecha o resto. No ASIA `tps` vem vazio (fecha por hora). Recalcula a quantidade com o saldo real a partir de `risk_pct` e `risk_px`; `qty` é só a referência do backtest. |
+| `entry` | Um setup passou todos os filtros (no modo POI da v7, as zonas entram sempre a `market` no toque com confluência forte) | `market`: entra já. `limit`: coloca a limite em `entry`. Envia o SL e os TP ao broker: cada `tps[i]` fecha `tps_qty[i]`, e o último (`null`) fecha o resto. No ASIA `tps` vem vazio (fecha por hora). Recalcula a quantidade com o saldo real a partir de `risk_pct` e `risk_px`; `qty` é só a referência do backtest. |
 | `cancel` | A limite expirou, foi invalidada ou substituída, ou um filtro deixou de se cumprir antes de encher (horário, notícias, tendência, sexta, limite diário, janela) | Cancela a ordem pendente com esse `id` |
 | `move_sl` | BE, trailing ou BE depois do TP1 | Move o stop da posição `id` para `sl` |
 | `tp` | O TP número `n` encheu na estratégia | Confirmação (o broker já deve ter executado esse TP) |

@@ -1,4 +1,4 @@
-# NunoForex SMC Lab v6: o que mudou e como usar
+# NunoForex SMC Lab v7: o que mudou e como usar
 
 ## 1. Respostas diretas
 
@@ -33,9 +33,31 @@
 - **Zonas** OB / FVG / sweep + FVG / nível quebrado: projetadas 3 h à frente, esbatidas depois de tocadas, e apagadas ao fim de 48 velas ou quando o preço fecha do outro lado.
 - **Caixas risco/alvo** de cada ordem (cinzentas se canceladas) e **bolinha amarela** em cada TP/SL com pips e valor.
 
-## 5. Painel de confluências e nota da entrada (v6)
+## 5. Pontos de interesse (POI): v7
 
-O painel é **compacto** (2 colunas) e mostra **só confluências**; os resultados por setup foram retirados. Posição e tamanho do texto configuráveis em *⑦ Visual*.
+Cada **OB, FVG, sweep + FVG e nível quebrado** que cumpre a definição passa a ser um **POI**, com entrada (borda, 50% ou auto), stop e direção próprios. Fica ativo até expirar (48 velas), ser invalidado (fecho do outro lado) ou ser usado.
+
+**Modo POI** (*② Modo de entrada nas zonas*, ligado por defeito):
+1. Não há ordem limite quando a zona nasce. O POI fica **monitorizado**.
+2. Quando o preço chega à **entrada** do POI, este passa a **"A TESTAR"**.
+3. Durante as **N velas seguintes** (por defeito 3), em cada fecho, avalia a **confluência desse momento** (os 12 pontos, com o P/D medido na entrada do POI).
+4. Se a nota for **≥ mínimo** (por defeito **A ou melhor**), a entrada também tiver de ficar em discount/premium do impulso, e houver **vela de reação** (fecho de volta acima da entrada nas compras), **entra a mercado no fecho**. Usa o stop do POI e os TP, filtros e risco já definidos.
+5. **Sinal visível:** rótulo **★ ENTRADA A+/A** com o setup e os pontos, mais o **fundo da vela destacado** a amarelo. Também segue o alerta JSON `entry`.
+6. Se a confluência for forte mas um **filtro bloquear** (horário, tendência, notícias, posição aberta…), aparece um rótulo cinzento **"POI … bloqueado: motivo"**.
+
+O modo antigo ("Ordem limite logo no sinal") continua disponível. Compara os dois no backtest.
+
+**No painel**, a secção **PONTOS DE INTERESSE** mostra os 4 POI mais próximos do preço:
+- setup e direção;
+- faixa de preço;
+- estado: "a X pips", "no POI" ou "A TESTAR";
+- a **nota que teriam se o preço chegasse lá agora**.
+
+A linha fica **destacada a amarelo** quando o POI já cumpre a nota mínima, ou seja, é candidato a entrada.
+
+## 6. Painel de confluências e nota da entrada
+
+O painel é **compacto** (2 colunas): nota de compra/venda, os POI ativos e as confluências. Os resultados por setup foram retirados. Posição e tamanho do texto configuráveis em *⑦ Visual*.
 
 **No topo, a nota para COMPRA e para VENDA** (fundo verde/vermelho forte = A+, médio = A, cinzento = B/C), com os pontos a favor (x/12).
 
@@ -69,15 +91,16 @@ Em baixo: sessão, notícias, ATR em pips, distância em pips à liquidez acima/
 
 **Painel que só aparecia no ouro/prata (corrigido na v6.1):** o painel era desenhado só na vela em formação, que a estratégia não calcula até fechar. Em tempo real (EURUSD no teu print) nada aparecia; em replay (ouro) aparecia. Agora é desenhado também na última vela fechada.
 
-## 6. Prioridade e uma ordem de cada vez
+## 7. Prioridade e uma ordem de cada vez
 
-Na mesma quebra, a prioridade é OB > SWEEP > FVG > RETESTE. Com uma ordem pendente no mesmo sentido, os sinais seguintes são ignorados; um sinal contrário substitui-a. **Para medir um setup, liga só esse.**
+No modo POI, entra o primeiro POI que cumprir as condições, e só há uma posição de cada vez. No modo limite, a prioridade na mesma quebra é OB > SWEEP > FVG > RETESTE; com uma ordem pendente no mesmo sentido, os sinais seguintes são ignorados, e um sinal contrário substitui-a. **Para medir um setup, liga só esse.**
 
-## 7. Método de teste
+## 8. Método de teste
 
-1. Em cada ativo, um setup de cada vez, M15 e M5, pelo menos 2 anos, **com a comissão e o slippage reais do ativo nas Propriedades**.
-2. Compara "Só negociar zonas em discount do impulso" ligado e desligado, e a entrada Auto contra a borda.
-3. Liga um filtro de cada vez (killzone, estrutura HTF, P/D) e compara o R/trade.
-4. Saídas: 1 TP a 2R contra 2 TP (50% a 1R + resto a 3R com BE).
-5. Walk-forward: otimiza em 2022–2024 e valida em 2025–2026 sem mexer.
-6. Forward test em demo pelos alertas JSON.
+1. Compara o modo **POI** com o modo **limite no sinal**, e o POI com mínimo "A ou melhor" contra "Só A+".
+2. Em cada ativo, um setup de cada vez, M15 e M5, pelo menos 2 anos, **com a comissão e o slippage reais do ativo nas Propriedades**.
+3. Compara "Só negociar zonas em discount do impulso" ligado e desligado, e a entrada Auto contra a borda.
+4. Liga um filtro de cada vez (killzone, estrutura HTF, P/D) e compara o R/trade.
+5. Saídas: 1 TP a 2R contra 2 TP (50% a 1R + resto a 3R com BE).
+6. Walk-forward: otimiza em 2022–2024 e valida em 2025–2026 sem mexer.
+7. Forward test em demo pelos alertas JSON.

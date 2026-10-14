@@ -1,7 +1,7 @@
-# Handover: NunoForex SMC Lab v6
+# Handover: NunoForex SMC Lab v7
 
-**Data:** 14/10/2026 · **Branch:** `claude/smc-gold-trading-indicator-24szce` · **PR:** [LeandroNMarques/Bots#1](https://github.com/LeandroNMarques/Bots/pull/1) · **Commit da v6:** `1282fbb`
-**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v6.pine` (Pine Script v6, `strategy()`, 1189 linhas, multi-ativo; desenhado para XAUUSD M15/M5)
+**Data:** 14/10/2026 · **Branch:** `claude/smc-gold-trading-indicator-24szce` · **PR:** [LeandroNMarques/Bots#1](https://github.com/LeandroNMarques/Bots/pull/1)
+**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v7.pine` (Pine Script v6, `strategy()`, 1367 linhas, multi-ativo; desenhado para XAUUSD M15/M5)
 
 ---
 
@@ -10,8 +10,8 @@
 | Item | Estado |
 |---|---|
 | Sintaxe Pine | ✅ Passa no parser `pynescript` (só sintaxe, não verifica tipos) |
-| Testes da lógica | ✅ 11 testes em Python (`bot/test_smc_rules.py`) sobre FVG, entrada na zona, discount, pip, quantidade e nota A+/A/B/C |
-| Compilação no TradingView | v4 e v5: ✅ compilaram e correram (prints do Nuno). **v6: ❌ ainda não carregada.** Primeiro passo obrigatório |
+| Testes da lógica | ✅ 16 testes em Python (`bot/test_smc_rules.py`) sobre FVG, entrada na zona, discount, pip, quantidade, nota A+/A/B/C e disparo do POI |
+| Compilação no TradingView | v4, v5 e v6.1: ✅ compilaram e correram (prints do Nuno; v6.1 com o painel visível no EURUSD M15). **v7: ❌ ainda não carregada.** Primeiro passo obrigatório |
 | Backtest com números | ❌ Não há resultados validados de nenhuma versão |
 | Bot (fase 2) | Contrato pronto (alertas JSON, esquema, espaço de parâmetros) e réplica Python das regras-chave. Não há recetor nem execução |
 
@@ -19,9 +19,16 @@
 **Causa:** o painel e a coluna P/D só eram desenhados com `barstate.islast`. Com o mercado aberto, a estratégia (`calc_on_every_tick = false`) não calcula a vela em formação até ela fechar. A última vela calculada era a última fechada, onde `islast` é falso, e nada era desenhado. O ouro/prata foram vistos em **replay** (sem vela em formação), daí parecer depender do ativo.
 **Correção:** desenhar também com `barstate.islastconfirmedhistory` (`drawNow`). A mudança de posição da v6 não tinha relação com o problema.
 
-### Pedido do Nuno que deu origem à v6
+### Pedido do Nuno que deu origem à v7
+"O painel deve indicar que pontos de interesse estão ativos e monitorizar os valores; quando detetar convergência forte num POI, assinalar de forma visível e colocar uma entrada com os parâmetros definidos."
+
 | Pedido | Implementado | Por validar |
 |---|---|---|
+| POI ativos no painel, monitorizados | Secção "PONTOS DE INTERESSE": os 4 POI mais próximos, com setup/direção, faixa, distância em pips, estado ("a X pips" / "no POI" / "A TESTAR") e a nota que teriam se o preço lá chegasse agora (destacados a amarelo se cumprem o mínimo) | Se a informação é clara |
+| Entrada quando há convergência forte no POI | **Modo POI** (por defeito): avalia a confluência no toque da entrada; entra a mercado com nota ≥ mínimo (A ou melhor) e vela de reação, durante até 3 velas | Qualidade das entradas e R/trade face ao modo limite |
+| Sinal visível | ★ ENTRADA A+/A com setup e pontos + fundo amarelo; rótulo cinzento "bloqueado: motivo" quando um filtro impede | Visual |
+
+---|---|---|
 | Tabela compacta, sem resultados, só confluências | Painel de 2 colunas com 12 pontos; resultados por setup retirados | Se é legível e útil |
 | Indicadores para validar a entrada e assinalar entradas A+ | Nota A+/A/B/C para compra e venda; ★ A+ no gráfico; nota no rótulo da ordem e no alerta; filtro de qualidade mínima | Se as A+ têm melhor R/trade |
 | Tabela a funcionar fora de XAU/XAG | Posição configurável (ver problema em aberto) | No EURUSD |
@@ -37,7 +44,8 @@
 | v3 | `8d9b07a` | Remove OCO e TRIANGULO e o score. Filtros cancelam a ordem pendente. Só desenha o que deu ordem |
 | v4 | `95a88f3` | RETESTE no toque, zonas com validade, até 4 TP, bolinhas TP/SL |
 | v5 | `0eec682` | Multi-ativo (corrige a comissão do ouro que dava −223 545 no EURUSD), FVG com deslocamento, entrada adaptativa, discount do impulso, coluna P/D |
-| v6 / v6.1 | `1282fbb` + correção do painel | Painel compacto de confluências com nota A+/A/B/C, ★ A+, filtro de qualidade, BOS vs CHoCH, RSI e OTE |
+| v6 / v6.1 | `1282fbb` / `e2b2b5b` | Painel compacto de confluências com nota A+/A/B/C, ★ A+, filtro de qualidade, BOS vs CHoCH, RSI e OTE. v6.1: painel desenhado também na última vela fechada (aparecia só em replay) |
+| v7 | (este) | Pontos de interesse monitorizados no painel; modo POI com entrada no toque quando a confluência é forte; sinal ★ ENTRADA e fundo destacado |
 
 **Lições das iterações com o Nuno:**
 - Quer **fiabilidade visual**: cada desenho tem de corresponder exatamente à lógica.
@@ -51,6 +59,26 @@
 
 | Linhas | Secção | O que faz |
 |---|---|---|
+| 62–162 | DEFINIÇÕES | Inputs em 7 grupos; em ② o modo de entrada (POI / limite), a nota mínima do POI, a vela de reação e a janela de confirmação |
+| 164–260 | BASE | ATR, EMA 50/200, RSI, pivots, `pipSz`/`qStep`, `poiMode`/`poiRank`, modos de entrada, dados diários, estrutura HTF, horários de NY e filtros |
+| 262–334 | ZONAS / POI | Tipo `Zones`: caixa (opcional), topo/base, entrada, stop, setup, sweep, deslocamento, discount, `arm`, `used`. `f_addZone` guarda sempre; `f_zDel` remove |
+| 336–414 | ESTADO DE CADA LADO | Tipo `Side`, `f_fvg`, `f_zEntry`, `f_disc` |
+| 416–604 | LÓGICA DE UM LADO | `f_side`: setups sobre **preços espelhados**; cria os POI com entrada e stop |
+| 606–660 | OS DOIS LADOS | Candidato, BOS/CHoCH, dealing range |
+| 662–695 | RANGE ASIÁTICO | Setup ASIA |
+| 697–729 | ZONAS: PROJEÇÃO E LIMPEZA | Projeção, mitigação, expiração/invalidação, preço numa zona |
+| 731–754 | CONTEXTO + CONFLUÊNCIAS | P/D do sinal, `f_grade` (12 pontos), `f_gradeRank` |
+| 756–821 | PONTOS DE INTERESSE | No modo POI: descarta as limites das zonas, monitoriza cada POI (arm → confirmação em N velas → nota ≥ mínimo + reação), substitui o candidato por uma entrada a mercado; nota final `sgN`/`sgG` |
+| 837–971 | ESTADO DA CONTA E DA ORDEM | Execuções, TP, bolinhas, R, limites diários |
+| 973–1004 | ORDEM PENDENTE | Cancelamentos (só no modo limite) |
+| 1006–1038 | POSIÇÃO ABERTA | HORA/TEMPO/SEXTA, BE, trailing |
+| 1040–1103 | FILTROS | `ok` + `blk` |
+| 1105–1189 | ORDENS | Entrada, TP, caixas, rótulo com nota, JSON |
+| 1191–1202 | SINAL DO POI | ★ ENTRADA + `bgcolor`, ou rótulo "bloqueado: motivo" (`f_blkTxt`) |
+| 1204–1230 | ALERTAS / VISUAL | Mensagem por vela; stop ativo; features `f_*` |
+| 1232–fim | PAINEL | `drawNow` (última vela ou última fechada), coluna P/D, painel com nota, POI e contexto |
+
+---|---|---|
 | 49–145 | DEFINIÇÕES | Inputs em 7 grupos (① setups · ② zonas · ③ filtros · ④ proteções · ⑤ risco/saídas · ⑥ bot · ⑦ visual) |
 | 147–241 | BASE | ATR, EMA 50/200, RSI, pivots, `pipSz`/`qStep` automáticos, modos de entrada, dados diários (D1, ADR, PDH/PDL), estrutura HTF (`f_htfBias`), horários de NY e filtros como funções |
 | 243–270 | ZONAS NO GRÁFICO | Tipo `Zones` e `f_addZone` |
@@ -71,7 +99,7 @@
 
 ---
 
-## 4. Regras dos setups
+## 4. Regras dos setups (definição das zonas / POI)
 
 Os preços estão do lado da compra; a venda é o espelho.
 
@@ -84,8 +112,12 @@ Os preços estão do lado da compra; a venda é o espelho.
 | **DUPLO** | Fundos iguais (± 0.25 ATR, ≥ 8 velas) e fecho acima do pescoço | Mercado | Abaixo do fundo − margem | — |
 | **ASIA** | Quebra do range asiático em Londres a favor do D1 e sem exaustão | Mercado | Outro lado do range | — (sem TP; fecha por hora) |
 
+**Como se entra (v7):**
+- **Modo POI (por defeito):** a coluna "Entrada" é a entrada do POI. Quando o preço lá chega, avalia a nota durante até 3 velas. Entra **a mercado no fecho** se a nota for ≥ mínimo, a entrada estiver em discount/premium do impulso e houver vela de reação. Usa o stop do POI. DUPLO e ASIA continuam a entrar a mercado no sinal.
+- **Modo limite:** as zonas colocam uma ordem limite quando nascem (comportamento até à v6).
+
 **Regras gerais:**
-- **Prioridade na mesma vela:** OB > SWEEP > FVG > RETESTE > DUPLO.
+- **Prioridade na mesma vela (modo limite):** OB > SWEEP > FVG > RETESTE > DUPLO. No modo POI, um POI que dispara tem prioridade sobre DUPLO/ASIA.
 - **Uma ordem de cada vez.** Um sinal no mesmo sentido não substitui a ordem pendente; um sinal contrário substitui-a.
 - **Zonas no gráfico:** todas as zonas válidas, independentemente dos filtros. Ficam projetadas 3 h à frente, esbatidas quando são tocadas, e apagadas ao fim de 48 velas ou quando são invalidadas.
 
@@ -117,9 +149,10 @@ Os preços estão do lado da compra; a venda é o espelho.
 **Onde é usada:**
 - No painel, ao vivo, para os dois lados.
 - No momento do sinal, para a direção do sinal; nas entradas em zona, o ponto "zona" conta.
+- **No modo POI, no toque**: com o P/D medido na entrada do POI. É esta nota que decide a entrada.
 - No rótulo da ordem, na ★ A+ do gráfico, no campo `grade` do JSON e no filtro *③ Qualidade mínima*.
 
-**Em baixo no painel:** sessão, notícias, ATR em pips, distância à liquidez acima/abaixo e a ordem atual.
+**Painel (de cima para baixo):** nota de compra/venda ao vivo · **PONTOS DE INTERESSE** (4 mais próximos, com a nota que teriam no toque) · HTF, estrutura, D1, EMA, RSI, P/D, liquidez varrida · sessão/notícias, volatilidade, liquidez ▲/▼ · ordem · modo.
 
 A regra da nota é fixa e **ainda não foi validada com backtest**.
 
@@ -160,20 +193,21 @@ Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json`.
 4. `table.new` com uma posição vinda de um input.
 
 **Comportamento**
-1. Painel em tempo real: confirmar no EURUSD com o mercado aberto que aparece logo ao carregar (correção v6.1).
-2. Saídas parciais: confirmar as quantidades na Lista de Trades.
-3. Com todos os setups ligados, o RETESTE quase não dispara (prioridade e ordem pendente). Avalia-se sozinho.
-4. O filtro "discount do impulso" (ligado) reduz os trades de FVG/SWEEP. Comparar ligado e desligado.
-5. Notícias: janelas fixas diárias, não é um calendário real.
-6. Limite de 500 desenhos: em históricos longos desaparecem os mais antigos.
+1. **Modo POI muda o backtest:** as zonas deixam de entrar por limite e passam a entrar a mercado no fecho da vela de reação, com um stop mais largo em R. Comparar os dois modos.
+2. Com a nota mínima "A", pode haver poucos trades. Ver o número de trades antes de concluir.
+3. Saídas parciais: confirmar as quantidades na Lista de Trades.
+4. No modo limite, com todos os setups ligados, o RETESTE quase não dispara. Avalia-se sozinho.
+5. O filtro "discount do impulso" (ligado) também se aplica aos POI. Comparar ligado e desligado.
+6. Notícias: janelas fixas diárias, não é um calendário real.
+7. Limite de 500 desenhos: em históricos longos desaparecem os mais antigos. Os POI não dependem dos desenhos (são guardados em arrays).
 
 ---
 
 ## 9. Próximos passos
 
-1. **Carregar a v6.1 no TradingView** (XAUUSD e EURUSD, com o mercado aberto e em replay) e confirmar o painel e a coluna P/D.
+1. **Carregar a v7 no TradingView** (XAUUSD e EURUSD) e confirmar a secção POI do painel, o ★ ENTRADA e os rótulos de bloqueio.
 2. **Backtest por setup**, com custos reais, M15 e M5, ≥ 2 anos. Descartar setups com menos de 30 trades.
-3. **Validar a nota:** para cada setup, comparar o filtro de qualidade mínima em "Todas", "A ou melhor" e "Só A+". Se as A+ forem melhores, tornar "A ou melhor" o padrão.
+3. **Validar o modo POI e a nota:** POI vs limite; POI com "A ou melhor" vs "Só A+" vs "B ou melhor"; vela de reação ligada vs desligada.
 4. Testar os filtros um a um e as saídas (1 TP 2R vs 2 TP + BE vs trailing).
 5. **Walk-forward:** otimizar em 2022–2024 e validar em 2025–2026.
 6. **Fase 2:** completar a réplica Python (`bot/smc_rules.py`) para otimizar depressa, montar o recetor de webhook JSON v4 com execução em demo, e fazer forward test de 4–8 semanas.
@@ -184,13 +218,13 @@ Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json`.
 
 | Ficheiro | Conteúdo |
 |---|---|
-| `tradingview/NunoForex_SMC_Lab_v6.pine` | Estratégia atual |
+| `tradingview/NunoForex_SMC_Lab_v7.pine` | Estratégia atual |
 | `tradingview/NunoForex_SMC_Lab_v1.pine` | Original (referência) |
-| `docs/HANDOVER_v6.md` | Este documento |
+| `docs/HANDOVER_v7.md` | Este documento |
 | `docs/ANALISE_E_MELHORIAS.md` | Respostas SMC (FVG, OB), correções, guia do painel e da nota, método de teste |
 | `docs/BOT_INTEGRACAO.md` | Alertas, features para treino, arquitetura do bot |
-| `bot/smc_rules.py`, `bot/test_smc_rules.py` | Réplica Python das regras-chave e os 11 testes (`python3 bot/test_smc_rules.py`) |
+| `bot/smc_rules.py`, `bot/test_smc_rules.py` | Réplica Python das regras-chave (incl. `poi_step`) e os 16 testes (`python3 bot/test_smc_rules.py`) |
 | `bot/alert_schema.json` | JSON Schema dos alertas |
 | `bot/param_space.json`, `bot/gen_param_space.py` | Espaço de parâmetros e o seu gerador |
 
-**Validar a sintaxe localmente:** instala `pynescript` com `pip install pynescript` e corre `python3 -c "from pynescript.ast import parse; parse(open('tradingview/NunoForex_SMC_Lab_v6.pine').read())"`. Demora alguns minutos.
+**Validar a sintaxe localmente:** instala `pynescript` com `pip install pynescript` e corre `python3 -c "from pynescript.ast import parse; parse(open('tradingview/NunoForex_SMC_Lab_v7.pine').read())"`. Demora alguns minutos.

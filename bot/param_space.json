@@ -1,6 +1,6 @@
 {
-  "strategy": "NunoForex SMC Lab v6",
-  "pine_file": "tradingview/NunoForex_SMC_Lab_v6.pine",
+  "strategy": "NunoForex SMC Lab v7",
+  "pine_file": "tradingview/NunoForex_SMC_Lab_v7.pine",
   "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
   "inputs": [
     {
@@ -50,6 +50,52 @@
       "type": "bool",
       "default": true,
       "optimize": true
+    },
+    {
+      "var": "entryModeIn",
+      "title": "Modo de entrada nas zonas",
+      "group": "② Regras das zonas e do impulso",
+      "type": "string",
+      "default": "POI: entrar no toque com confluência forte",
+      "options": [
+        "POI: entrar no toque com confluência forte",
+        "Ordem limite logo no sinal"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "poiMinIn",
+      "title": "POI: confluência mínima para entrar",
+      "group": "② Regras das zonas e do impulso",
+      "type": "string",
+      "default": "A ou melhor",
+      "options": [
+        "Só A+",
+        "A ou melhor",
+        "B ou melhor"
+      ],
+      "optimize": true
+    },
+    {
+      "var": "poiReactIn",
+      "title": "POI: exigir vela de reação (fecho de volta acima da entrada nas compras, abaixo nas vendas)",
+      "group": "② Regras das zonas e do impulso",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "poiWinIn",
+      "title": "POI: velas para confirmar depois de tocar a entrada",
+      "group": "② Regras das zonas e do impulso",
+      "type": "int",
+      "default": 3,
+      "optimize": true,
+      "search": {
+        "min": 1,
+        "max": 6,
+        "step": 1
+      }
     },
     {
       "var": "obFvgIn",

@@ -1,5 +1,5 @@
 # Gera bot/param_space.json a partir dos inputs do .pine (títulos exatos do TradingView).
-# Uso: python3 bot/gen_param_space.py tradingview/NunoForex_SMC_Lab_v6.pine bot/param_space.json
+# Uso: python3 bot/gen_param_space.py tradingview/NunoForex_SMC_Lab_v7.pine bot/param_space.json
 import re, json, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 groups = dict(re.findall(r'^(G\d) = "(.*)"$', src, re.M))
@@ -12,7 +12,7 @@ opt = {
  "nTpIn": [1, 4, 1], "tp1RIn": [1.0, 4.0, 0.5], "tp1PIn": [25, 75, 25], "tp2RIn": [2.0, 5.0, 0.5], "tp2PIn": [10, 50, 10], "tp3RIn": [3.0, 6.0, 0.5], "tp3PIn": [10, 50, 10], "tp4RIn": [4.0, 8.0, 1.0], "retOffIn": [0.0, 0.3, 0.05], "retSlIn": [0.5, 2.0, 0.25], "beRIn": [0.5, 2.0, 0.25],
  "trailStartIn": [1.0, 3.0, 0.5], "trailAtrIn": [1.0, 4.0, 0.5], "timeStopIn": [0, 96, 12],
  "bufIn": [0.0, 0.5, 0.05], "minRiskIn": [0.2, 1.0, 0.1], "maxRiskIn": [3.0, 8.0, 1.0],
- "swingIn": [3, 10, 1], "intLenIn": [2, 5, 1], "tolEqIn": [0.1, 0.5, 0.05], "expIn": [10, 60, 10],
+ "swingIn": [3, 10, 1], "intLenIn": [2, 5, 1], "tolEqIn": [0.1, 0.5, 0.05], "expIn": [10, 60, 10], "poiWinIn": [1, 6, 1],
 }
 skip_types = {"color"}
 fixed = {"winIn", "showTrades", "showExits", "pipIn", "zoneLifeIn", "aheadHIn", "showConfIn", "confPosIn", "confSizeIn", "showPdIn", "pdOffIn", "pendModeIn", "botKeyIn", "alertFmtIn", "showZones", "showLvl", "news1In", "news2In", "fromIn", "toIn", "riskIn", "qtyStepIn"}
@@ -37,7 +37,7 @@ for var, typ, args in pat.findall(src):
     elif typ in ("bool", "string"): item["optimize"] = True
     else: item["optimize"] = False
     out.append(item)
-doc = {"strategy": "NunoForex SMC Lab v6", "pine_file": "tradingview/NunoForex_SMC_Lab_v6.pine",
+doc = {"strategy": "NunoForex SMC Lab v7", "pine_file": "tradingview/NunoForex_SMC_Lab_v7.pine",
        "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
        "inputs": out}
 json.dump(doc, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)
