@@ -1,4 +1,10 @@
-# NunoForex SMC Lab v7: o que mudou e como usar
+# NunoForex SMC Lab v8: o que mudou e como usar
+
+## v8: marcação completa e painel compacto
+
+- **Todas as OB e todos os FVG ficam marcados**, incluindo as OB de continuação nos pullbacks (sem sweep). As zonas a mais são **só marcação**: as entradas e os POI usam exatamente as mesmas zonas e regras da v7.
+- **Liquidity sweeps marcados:** linha pontilhada no nível varrido e rótulo "SSL sweep" / "BSL sweep".
+- **Painel compacto**, com relógio de sessões (Sydney, Tóquio, Londres, Nova Iorque; colunas em hora de NY a partir das 18h, ▼ = hora atual, ● = sessão ativa). Mantém toda a informação da v7: nota, tendência, preço, mercado, 4 POI e ordem.
 
 ## 1. Respostas diretas
 

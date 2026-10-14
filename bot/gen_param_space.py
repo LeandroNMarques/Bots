@@ -1,5 +1,5 @@
 # Gera bot/param_space.json a partir dos inputs do .pine (títulos exatos do TradingView).
-# Uso: python3 bot/gen_param_space.py tradingview/NunoForex_SMC_Lab_v7.pine bot/param_space.json
+# Uso: python3 bot/gen_param_space.py tradingview/NunoForex_SMC_Lab_v8.pine bot/param_space.json
 import re, json, sys
 src = open(sys.argv[1], encoding="utf-8").read()
 groups = dict(re.findall(r'^(G\d) = "(.*)"$', src, re.M))
@@ -37,7 +37,7 @@ for var, typ, args in pat.findall(src):
     elif typ in ("bool", "string"): item["optimize"] = True
     else: item["optimize"] = False
     out.append(item)
-doc = {"strategy": "NunoForex SMC Lab v7", "pine_file": "tradingview/NunoForex_SMC_Lab_v7.pine",
+doc = {"strategy": "NunoForex SMC Lab v8", "pine_file": "tradingview/NunoForex_SMC_Lab_v8.pine",
        "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
        "inputs": out}
 json.dump(doc, open(sys.argv[2], "w", encoding="utf-8"), ensure_ascii=False, indent=2)

@@ -1,6 +1,6 @@
 {
-  "strategy": "NunoForex SMC Lab v7",
-  "pine_file": "tradingview/NunoForex_SMC_Lab_v7.pine",
+  "strategy": "NunoForex SMC Lab v8",
+  "pine_file": "tradingview/NunoForex_SMC_Lab_v8.pine",
   "note": "Títulos exatamente como aparecem nas definições do TradingView. Gerado a partir do .pine; não editar à mão os títulos.",
   "inputs": [
     {
@@ -801,6 +801,30 @@
       "optimize": false
     },
     {
+      "var": "showObAll",
+      "title": "Marcar todas as OB (também sem sweep, de continuação) — só marcação",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "showFvgAll",
+      "title": "Marcar todos os FVG — só marcação",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
+      "var": "showSwIn",
+      "title": "Marcar liquidity sweeps (SSL / BSL)",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": true
+    },
+    {
       "var": "zoneLifeIn",
       "title": "As zonas desaparecem ao fim de (velas)",
       "group": "⑦ Visual",
@@ -871,6 +895,14 @@
       "type": "bool",
       "default": true,
       "optimize": false
+    },
+    {
+      "var": "showSessIn",
+      "title": "Relógio de sessões no painel",
+      "group": "⑦ Visual",
+      "type": "bool",
+      "default": true,
+      "optimize": true
     },
     {
       "var": "confPosIn",

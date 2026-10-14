@@ -1,7 +1,7 @@
-# Handover: NunoForex SMC Lab v7
+# Handover: NunoForex SMC Lab v8
 
 **Data:** 14/10/2026 · **Branch:** `claude/smc-gold-trading-indicator-24szce` · **PR:** [LeandroNMarques/Bots#1](https://github.com/LeandroNMarques/Bots/pull/1)
-**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v7.pine` (Pine Script v6, `strategy()`, 1367 linhas, multi-ativo; desenhado para XAUUSD M15/M5)
+**Ficheiro principal:** `tradingview/NunoForex_SMC_Lab_v8.pine` (Pine Script v6, `strategy()`, 1367 linhas, multi-ativo; desenhado para XAUUSD M15/M5)
 
 ---
 
@@ -35,6 +35,21 @@
 
 ---
 
+## REGRA DO PROJETO: sem regressões
+
+Não se remove, desliga ou altera nada que o Nuno não tenha pedido: valores por defeito, setups, filtros, regras de entrada, invalidação e validade das zonas. Cada versão só acrescenta ou corrige o que foi pedido. Antes de entregar, comparar com a versão anterior e listar todas as diferenças.
+(Na conversa, "reversão" = regressão no código, não reversão de mercado. A v8 rejeitada desligou setups por causa desse equívoco.)
+
+## v8: o que mudou face à v7 (só isto)
+
+| Pedido | Implementação | Efeito nas entradas |
+|---|---|---|
+| Marcar todas as zonas SMC | Todas as OB válidas, incluindo as sem sweep (continuação), e todos os FVG (vela do meio com deslocamento, tamanho mínimo). Ficam com `trd = false` (só marcação). Opções em ⑦ | **Nenhum.** POI, "preço numa zona" e painel usam só as zonas `trd` (as da v7) |
+| Marcar liquidity sweeps | Pavio além do último swing e fecho de volta: linha pontilhada no nível + "SSL sweep" / "BSL sweep" | Nenhum |
+| Painel compacto + sessões | Relógio de sessões (Sydney, Tóquio, Londres, NY; hora de NY a partir das 18h, horário de verão automático) e a mesma informação da v7 agrupada por linhas | Nenhum |
+
+As zonas de marcação seguem as mesmas regras de validade e invalidação das restantes. Uma zona de entrada igual a uma marcação existente substitui-a, sem duplicar.
+
 ## 2. Histórico de versões
 
 | Versão | Commit | Resumo |
@@ -45,7 +60,7 @@
 | v4 | `95a88f3` | RETESTE no toque, zonas com validade, até 4 TP, bolinhas TP/SL |
 | v5 | `0eec682` | Multi-ativo (corrige a comissão do ouro que dava −223 545 no EURUSD), FVG com deslocamento, entrada adaptativa, discount do impulso, coluna P/D |
 | v6 / v6.1 | `1282fbb` / `e2b2b5b` | Painel compacto de confluências com nota A+/A/B/C, ★ A+, filtro de qualidade, BOS vs CHoCH, RSI e OTE. v6.1: painel desenhado também na última vela fechada (aparecia só em replay) |
-| v7 | (este) | Pontos de interesse monitorizados no painel; modo POI com entrada no toque quando a confluência é forte; sinal ★ ENTRADA e fundo destacado |
+| v7 | `0d901a1` | Pontos de interesse monitorizados no painel; modo POI com entrada no toque quando a confluência é forte; sinal ★ ENTRADA e fundo destacado |
 
 **Lições das iterações com o Nuno:**
 - Quer **fiabilidade visual**: cada desenho tem de corresponder exatamente à lógica.
@@ -218,13 +233,13 @@ Detalhe em `docs/BOT_INTEGRACAO.md` e `bot/alert_schema.json`.
 
 | Ficheiro | Conteúdo |
 |---|---|
-| `tradingview/NunoForex_SMC_Lab_v7.pine` | Estratégia atual |
+| `tradingview/NunoForex_SMC_Lab_v8.pine` | Estratégia atual |
 | `tradingview/NunoForex_SMC_Lab_v1.pine` | Original (referência) |
-| `docs/HANDOVER_v7.md` | Este documento |
+| `docs/HANDOVER_v8.md` | Este documento |
 | `docs/ANALISE_E_MELHORIAS.md` | Respostas SMC (FVG, OB), correções, guia do painel e da nota, método de teste |
 | `docs/BOT_INTEGRACAO.md` | Alertas, features para treino, arquitetura do bot |
 | `bot/smc_rules.py`, `bot/test_smc_rules.py` | Réplica Python das regras-chave (incl. `poi_step`) e os 16 testes (`python3 bot/test_smc_rules.py`) |
 | `bot/alert_schema.json` | JSON Schema dos alertas |
 | `bot/param_space.json`, `bot/gen_param_space.py` | Espaço de parâmetros e o seu gerador |
 
-**Validar a sintaxe localmente:** instala `pynescript` com `pip install pynescript` e corre `python3 -c "from pynescript.ast import parse; parse(open('tradingview/NunoForex_SMC_Lab_v7.pine').read())"`. Demora alguns minutos.
+**Validar a sintaxe localmente:** instala `pynescript` com `pip install pynescript` e corre `python3 -c "from pynescript.ast import parse; parse(open('tradingview/NunoForex_SMC_Lab_v8.pine').read())"`. Demora alguns minutos.
