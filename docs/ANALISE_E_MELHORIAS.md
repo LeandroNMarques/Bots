@@ -1,10 +1,11 @@
 # NunoForex SMC Lab v8: o que mudou e como usar
 
-## v8: marcação completa e painel compacto
+## v8: todas as zonas SMC como POI e painel compacto
 
-- **Todas as OB e todos os FVG ficam marcados**, incluindo as OB de continuação nos pullbacks (sem sweep). As zonas a mais são **só marcação**: as entradas e os POI usam exatamente as mesmas zonas e regras da v7.
-- **Liquidity sweeps marcados:** linha pontilhada no nível varrido e rótulo "SSL sweep" / "BSL sweep".
-- **Painel compacto**, com relógio de sessões (Sydney, Tóquio, Londres, Nova Iorque; colunas em hora de NY a partir das 18h, ▼ = hora atual, ● = sessão ativa). Mantém toda a informação da v7: nota, tendência, preço, mercado, 4 POI e ordem.
+- **Todas as OB e todos os FVG são POI**, incluindo as OB de continuação nos pullbacks (sem sweep). Quando o preço lá chega com confirmação (nota mínima, vela de reação, discount/premium), **dão entrada** como qualquer outro POI. Com "OB: exigir sweep" ligado, as OB sem sweep ficam só marcadas.
+- **POI bloqueado já não se perde:** se um filtro impedir a entrada (ex.: já há uma posição aberta), o POI continua ativo até ao fim da janela de confirmação e pode entrar numa vela seguinte.
+- **Liquidity sweeps marcados** (linha + "SSL/BSL sweep"); desaparecem com a validade das zonas.
+- **Painel compacto** com relógio de sessões (Sydney, Tóquio, Londres, Nova Iorque; ▼ = hora atual, ● = sessão ativa), com toda a informação da v7.
 
 ## 1. Respostas diretas
 

@@ -12,11 +12,14 @@
 //   DUPLO    Duplo fundo / duplo topo com quebra da linha de pescoço.
 //   ASIA     Quebra do range asiático em Londres a favor da tendência diária.
 //
-//  v8 (só acrescenta; a lógica de entradas, filtros e validade das zonas é a da v7):
-//   • Marca todas as zonas de interesse SMC: todas as OB válidas (também as de
-//     continuação, sem sweep) e todos os FVG. As zonas novas são só marcação:
-//     as entradas continuam a usar exatamente as mesmas zonas e regras da v7.
-//   • Marca os liquidity sweeps (SSL / BSL): nível varrido + rótulo.
+//  v8:
+//   • Todas as zonas de interesse SMC são POI: todas as OB válidas (também as de
+//     continuação, sem sweep) e todos os FVG, com as mesmas regras de entrada,
+//     stop, discount e confirmação dos restantes POI.
+//   • POI confirmado mas bloqueado por um filtro (ex.: posição aberta) já não se
+//     perde: só fica gasto quando entra ou quando a janela de confirmação expira.
+//   • Marca os liquidity sweeps (SSL / BSL): nível varrido + rótulo; desaparecem
+//     ao fim da mesma validade das zonas.
 //   • Painel compacto com relógio de sessões (Sydney, Tóquio, Londres, NY);
 //     mantém toda a informação do painel da v7.
 //  v7:
@@ -152,9 +155,9 @@ botKeyIn   = input.string("", "Chave do bot (segue no JSON para autenticar o web
 
 G7 = "⑦ Visual"
 showZones  = input.bool(true, "Mostrar zonas OB / FVG / nível de reteste", group = G7)
-showObAll  = input.bool(true, "Marcar todas as OB (também sem sweep, de continuação) — só marcação", group = G7)
-showFvgAll = input.bool(true, "Marcar todos os FVG — só marcação", group = G7)
-showSwIn   = input.bool(true, "Marcar liquidity sweeps (SSL / BSL)", group = G7)
+showObAll  = input.bool(true, "Todas as OB como POI (também sem sweep, de continuação)", group = G7, tooltip = "Entram como os restantes POI. Com 'OB: exigir sweep' ligado, as OB sem sweep ficam marcadas mas não dão entrada.")
+showFvgAll = input.bool(true, "Todos os FVG como POI", group = G7, tooltip = "Entram como os restantes POI (mesma entrada, stop, discount e confirmações).")
+showSwIn   = input.bool(true, "Marcar liquidity sweeps (SSL / BSL) — desaparecem com a validade das zonas", group = G7)
 zoneLifeIn = input.int(48, "As zonas desaparecem ao fim de (velas)", minval = 5, maxval = 400, group = G7, tooltip = "Também desaparecem quando o preço fecha do outro lado da zona.")
 aheadHIn   = input.float(3.0, "Projetar as zonas à frente do preço (horas)", minval = 0.0, step = 0.5, group = G7)
 showTrades = input.bool(true, "Caixas risco / alvo das ordens", group = G7)
@@ -291,9 +294,13 @@ type Zones
     array<int>    arm     // vela em que o preço chegou à entrada (na = ainda não)
     array<bool>   used    // POI já usado ou expirado
     array<int>    lft     // vela inicial da zona
-    array<bool>   trd     // zona da lógica de entradas (v7); false = só marcação
+    array<bool>   trd     // a zona pode dar entrada (false: OB sem sweep com "Exigir sweep" ligado)
+    array<bool>   blkd    // já mostrou o rótulo "bloqueado"
+    array<line>   swl     // marcas de liquidity sweep: linha
+    array<label>  swb     //                            rótulo
+    array<int>    swt     //                            vela em que foram desenhadas
 
-var Zones zs = Zones.new(array.new<box>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<string>(), array.new<bool>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<string>(), array.new<bool>(), array.new<float>(), array.new<bool>(), array.new<int>(), array.new<bool>(), array.new<int>(), array.new<bool>())
+var Zones zs = Zones.new(array.new<box>(), array.new<int>(), array.new<float>(), array.new<int>(), array.new<string>(), array.new<bool>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<float>(), array.new<string>(), array.new<bool>(), array.new<float>(), array.new<bool>(), array.new<int>(), array.new<bool>(), array.new<int>(), array.new<bool>(), array.new<bool>(), array.new<line>(), array.new<label>(), array.new<int>())
 
 f_zDel(Zones z, int j) =>
     box b = z.bx.get(j)
@@ -317,13 +324,13 @@ f_zDel(Zones z, int j) =>
     z.used.remove(j)
     z.lft.remove(j)
     z.trd.remove(j)
+    z.blkd.remove(j)
     true
 
 // top / bot / inv / e / sl em preços espelhados. A zona é guardada sempre (é um POI);
 // a caixa só é desenhada com "Mostrar zonas" ligado.
-// trd = true: zona da lógica de entradas (como na v7). trd = false: só marcação (nunca gera entradas).
-// Uma zona negociável substitui a marcação igual já existente; uma marcação não duplica uma zona existente.
-// Zonas negociáveis entre si comportam-se exatamente como na v7 (sem deduplicação).
+// trd = true: a zona pode dar entrada. Se a mesma zona (direção, vela inicial, topo e base) já existe,
+// não é criada outra: os dados de entrada são atualizados (a versão do BOS é a mais completa).
 f_addZone(Zones z, bool bull, float top, float bot, int left, string txt, float inv, float e, float sl, string nm, bool swp, float dsx, bool disc, bool trd) =>
     bool dup = false
     if not na(top) and not na(bot) and not na(left) and z.bx.size() > 0
@@ -331,11 +338,18 @@ f_addZone(Zones z, bool bull, float top, float bot, int left, string txt, float 
         float b0 = bull ? bot : -bot
         for k = z.bx.size() - 1 to 0
             if z.dir.get(k) == (bull ? 1 : -1) and z.lft.get(k) == left and math.abs(z.zt.get(k) - math.max(t0, b0)) < syminfo.mintick / 2 and math.abs(z.zbt.get(k) - math.min(t0, b0)) < syminfo.mintick / 2
-                if trd and not z.trd.get(k)
-                    f_zDel(z, k)          // a zona de entrada substitui a marcação igual
-                else if not trd
-                    dup := true           // marcação repetida: não desenha outra vez
-    if not dup and (trd or showZones) and not na(top) and not na(bot) and not na(left) and not na(e) and not na(sl)
+                if not dup
+                    dup := true
+                    if not na(e) and not na(sl)
+                        z.ent.set(k, bull ? e : -e)
+                        z.stp.set(k, bull ? sl : -sl)
+                        z.nm.set(k, nm)
+                        z.swp.set(k, swp)
+                        z.dsx.set(k, dsx)
+                        z.dok.set(k, disc)
+                        z.lim.set(k, bull ? inv : -inv)
+                        z.trd.set(k, trd or z.trd.get(k))
+    if not dup and not na(top) and not na(bot) and not na(left) and not na(e) and not na(sl)
         float t  = bull ? top : -top
         float b  = bull ? bot : -bot
         color c  = bull ? bullC : bearC
@@ -361,6 +375,7 @@ f_addZone(Zones z, bool bull, float top, float bot, int left, string txt, float 
         z.used.push(false)
         z.lft.push(left)
         z.trd.push(trd)
+        z.blkd.push(false)
     true
 
 
@@ -445,6 +460,20 @@ f_zEntry(float top, float bot, int mode, float wide, float a) =>
 f_disc(float e, float lo, float hi) =>
     not zoneDiscIn or (hi > lo and e <= lo + 0.5 * (hi - lo))
 
+// impulso atual (preços espelhados): mínimo desde o último swing alto e máximo desde esse mínimo
+f_leg(bool bull, int fromB) =>
+    int   fb  = math.max(0, na(fromB) ? bar_index - 50 : math.max(fromB, bar_index - 200))
+    float lo  = f_lo(bull, 0)
+    int   loK = 0
+    for k = 0 to bar_index - fb
+        if f_lo(bull, k) < lo
+            lo  := f_lo(bull, k)
+            loK := k
+    float hi = f_hi(bull, 0)
+    for k = 0 to loK
+        hi := math.max(hi, f_hi(bull, k))
+    [lo, hi]
+
 // ═════════════════════════════ LÓGICA DE UM LADO ═════════════════════════════
 // Devolve, em preços espelhados:
 // [tipo (0 nada · 1 limite · 2 mercado), nome, entrada, stop, invalidação, houve sweep,
@@ -469,11 +498,16 @@ f_side(Side sd, bool bull, float phv, float plv, float iphv, float a, Zones z) =
     float  lgLo  = na
     float  lgHi  = na
 
-    // todos os FVG (só marcação): vela 1 = i-2, vela 3 = vela atual; mesmas regras de tamanho e deslocamento
+    // todos os FVG como POI: vela 1 = i-2, vela 3 = vela atual; mesmas regras do setup FVG
+    // (tamanho mínimo, vela do meio com deslocamento, entrada borda/CE/auto, stop abaixo das 2 primeiras velas)
     if showFvgAll and i >= 2
         float gAll = f_lo(bull, 0) - f_hi(bull, 2)
         if gAll > 0 and gAll >= fvgMinIn * a and (not fvgDirIn or f_cl(bull, 1) > f_op(bull, 1))
-            f_addZone(z, bull, f_lo(bull, 0), f_hi(bull, 2), i - 2, "FVG", f_hi(bull, 2), f_lo(bull, 0), f_hi(bull, 2) - bf, "FVG", false, f_body(1) / a, false, false)
+            float gaT = f_lo(bull, 0)
+            float gaB = f_hi(bull, 2)
+            float gaE = f_zEntry(gaT, gaB, fvgMode, fvgWideIn, a)
+            [lgL, lgH] = f_leg(bull, sd.sHiB)
+            f_addZone(z, bull, gaT, gaB, i - 2, "FVG", gaB, gaE, math.min(f_lo(bull, 2), f_lo(bull, 1)) - bf, "FVG", false, f_body(1) / a, f_disc(gaE, lgL, lgH), true)
 
     if not na(phv)
         f_push(sd.phP, sd.phB, phv, i - L)
@@ -533,7 +567,7 @@ f_side(Side sd, bool bull, float phv, float plv, float iphv, float a, Zones z) =
         bool obMark  = obOk and (fOk or not obFvgIn)
         float obE = obMark ? f_zEntry(obTop, obBot, obMode, obWideIn, a) : na
         if sOB and obMark and not obValid and showObAll
-            f_addZone(z, bull, obTop, obBot, obBar, "OB", obBot, obE, math.min(obBot, ll) - bf, "OB", swept, impX, f_disc(obE, ll, legHi), false)
+            f_addZone(z, bull, obTop, obBot, obBar, "OB", obBot, obE, math.min(obBot, ll) - bf, "OB", swept, impX, f_disc(obE, ll, legHi), not obSwpIn)
         if sOB and obValid
             f_addZone(z, bull, obTop, obBot, obBar, "OB", obBot, obE, math.min(obBot, ll) - bf, "OB", swept, impX, f_disc(obE, ll, legHi), true)
             if pri > 1 and f_disc(obE, ll, legHi)
@@ -589,8 +623,9 @@ f_side(Side sd, bool bull, float phv, float plv, float iphv, float a, Zones z) =
         if showSwIn and c > sd.liqP and not na(sd.liqB)
             float lv = bull ? sd.liqP : -sd.liqP
             color lc = bull ? bullC : bearC
-            line.new(sd.liqB, lv, i, lv, color = color.new(lc, 15), style = line.style_dotted, width = 1)
-            label.new(i, lv, bull ? "SSL sweep" : "BSL sweep", style = bull ? label.style_label_up : label.style_label_down, color = noCol, textcolor = lc, size = size.tiny)
+            z.swl.push(line.new(sd.liqB, lv, i, lv, color = color.new(lc, 15), style = line.style_dotted, width = 1))
+            z.swt.push(i)
+            z.swb.push(label.new(i, lv, bull ? "SSL sweep" : "BSL sweep", style = bull ? label.style_label_up : label.style_label_down, color = noCol, textcolor = lc, size = size.tiny))
         sd.liqOk := false
         sd.swOn  := true
         sd.swLow := f_lo(bull, 0)
@@ -775,6 +810,17 @@ if nZ > 0
                     inBearZ := true
                     inZTxt  := zs.txt.get(j) + " de venda"
 
+// marcas de liquidity sweep: desaparecem ao fim da mesma validade das zonas
+int nSw = zs.swt.size()
+if nSw > 0
+    for j = nSw - 1 to 0
+        if bar_index - zs.swt.get(j) > zoneLifeIn
+            zs.swl.get(j).delete()
+            zs.swb.get(j).delete()
+            zs.swl.remove(j)
+            zs.swb.remove(j)
+            zs.swt.remove(j)
+
 // ═════════════════════════════ CONTEXTO DO SINAL ═════════════════════════════
 float pdPos  = cKind != 0 and not na(drEq) ? (cE - drLo) / (drHi - drLo) : na
 bool  pdOk   = cKind != 0 and not na(drEq) and (cDir == 1 ? cE < drEq : cE > drEq)
@@ -805,6 +851,7 @@ f_gradeRank(string g) =>
 // quando o preço chega à entrada (arm), durante 'poiWinIn' velas avalia a confluência AGORA
 // (P/D medido na entrada do POI, ponto "zona" conta) e, se for forte e houver reação, entra a mercado.
 bool   poiHit = false
+int    poiIdx = -1
 int    poiDir = 0
 string poiNm  = ""
 float  poiSL  = na
@@ -830,7 +877,8 @@ if poiMode
                 if not na(ab)
                     if bar_index - ab >= poiWinIn
                         zs.used.set(j, true)
-                    else if not poiHit and (not zoneDiscIn or zs.dok.get(j))
+                    // um POI já bloqueado nesta janela não impede outro POI válido de entrar na mesma vela
+                    else if (not poiHit or (zs.blkd.get(poiIdx) and not zs.blkd.get(j))) and (not zoneDiscIn or zs.dok.get(j))
                         bool  react = not poiReactIn or (d == 1 ? close > pe : close < pe)
                         float pdv   = na(drEq) ? na : (pe - drLo) / (drHi - drLo)
                         [gn, gg] = f_grade(d, pdv, true)
@@ -844,7 +892,7 @@ if poiMode
                             poiN   := gn
                             poiGr  := gg
                             poiTx  := zs.txt.get(j)
-                            zs.used.set(j, true)
+                            poiIdx := j        // só fica gasto se a entrada for executada (ver "SINAL DO POI")
 // o POI tem prioridade sobre DUPLO / ASIA na mesma vela
 if poiHit
     cDir  := poiDir
@@ -1238,13 +1286,18 @@ if bxOn and not ok
 // ═════════════════════════════ SINAL DO POI NO GRÁFICO ═════════════════════════════
 f_blkTxt(int b) =>
     b == 1 ? "direção" : b == 2 ? "tendência" : b == 3 ? "horário" : b == 4 ? "premium/discount" : b == 5 ? "risco" : b == 6 ? "preço já passou" : b == 8 ? "volatilidade" : b == 9 ? "janela de datas" : b == 10 ? "notícias" : b == 11 ? "sexta" : b == 12 ? "limite diário" : b == 13 ? "já em posição" : b == 14 ? "sem deslocamento" : b == 15 ? "ordem pendente" : b == 16 ? "qualidade" : "aquecimento"
+// O POI só fica gasto quando a entrada é feita; se um filtro bloquear (ex.: posição aberta), continua
+// ativo até ao fim da janela de confirmação e pode entrar numa vela seguinte.
+if poiHit and ok and poiIdx >= 0
+    zs.used.set(poiIdx, true)
 if poiHit and barstate.isconfirmed
     bool   up  = poiDir == 1
     string arw = up ? " ▲ " : " ▼ "
     if ok
         color gc = poiGr == "A+" ? hitC : poiGr == "A" ? color.white : neutC
         label.new(bar_index, up ? low : high, "★ ENTRADA " + poiGr + "\n" + poiNm + arw + str.tostring(poiN) + "/12", style = up ? label.style_label_up : label.style_label_down, color = gc, textcolor = color.black, size = size.normal)
-    else
+    else if poiIdx >= 0 and not zs.blkd.get(poiIdx)
+        zs.blkd.set(poiIdx, true)
         label.new(bar_index, up ? low : high, "POI " + poiNm + arw + poiGr + " · bloqueado: " + f_blkTxt(blk), style = up ? label.style_label_up : label.style_label_down, color = color.new(neutC, 60), textcolor = color.white, size = size.tiny)
 bgcolor(poiHit and ok ? color.new(hitC, 82) : na, title = "Entrada num POI")
 

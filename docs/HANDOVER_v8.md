@@ -40,15 +40,17 @@
 Não se remove, desliga ou altera nada que o Nuno não tenha pedido: valores por defeito, setups, filtros, regras de entrada, invalidação e validade das zonas. Cada versão só acrescenta ou corrige o que foi pedido. Antes de entregar, comparar com a versão anterior e listar todas as diferenças.
 (Na conversa, "reversão" = regressão no código, não reversão de mercado. A v8 rejeitada desligou setups por causa desse equívoco.)
 
-## v8: o que mudou face à v7 (só isto)
+## v8: o que mudou face à v7
 
-| Pedido | Implementação | Efeito nas entradas |
-|---|---|---|
-| Marcar todas as zonas SMC | Todas as OB válidas, incluindo as sem sweep (continuação), e todos os FVG (vela do meio com deslocamento, tamanho mínimo). Ficam com `trd = false` (só marcação). Opções em ⑦ | **Nenhum.** POI, "preço numa zona" e painel usam só as zonas `trd` (as da v7) |
-| Marcar liquidity sweeps | Pavio além do último swing e fecho de volta: linha pontilhada no nível + "SSL sweep" / "BSL sweep" | Nenhum |
-| Painel compacto + sessões | Relógio de sessões (Sydney, Tóquio, Londres, NY; hora de NY a partir das 18h, horário de verão automático) e a mesma informação da v7 agrupada por linhas | Nenhum |
+| Pedido | Implementação |
+|---|---|
+| Todas as zonas de interesse SMC, e todas dão entrada quando confirmadas | Todas as OB válidas (também as de continuação, sem sweep) e todos os FVG são POI, com as mesmas regras dos restantes: entrada borda/50%/auto, stop, discount do impulso, nota mínima e vela de reação. Exceção, por ser uma opção já existente: com "OB: exigir sweep" ligado, as OB sem sweep ficam marcadas mas não entram |
+| (bug encontrado na verificação) | Um POI confirmado mas bloqueado por um filtro (ex.: posição aberta) era dado como gasto e perdia-se. Agora só fica gasto quando entra, ou quando a janela de confirmação expira. O rótulo "bloqueado" aparece uma vez por zona. Um POI bloqueado não impede outro POI válido de entrar na mesma vela |
+| (bug encontrado na verificação) | A mesma zona podia ser criada duas vezes (por exemplo, o FVG de um BOS repetido) e dar duas entradas. Agora não se duplica: a versão do BOS atualiza os dados de entrada da zona existente |
+| Liquidity sweeps | Pavio além do último swing e fecho de volta: linha pontilhada + "SSL sweep" / "BSL sweep"; desaparecem ao fim da mesma validade das zonas |
+| Painel compacto + sessões | Relógio de sessões (Sydney, Tóquio, Londres, NY; hora de NY a partir das 18h, horário de verão automático) e a mesma informação da v7 agrupada por linhas |
 
-As zonas de marcação seguem as mesmas regras de validade e invalidação das restantes. Uma zona de entrada igual a uma marcação existente substitui-a, sem duplicar.
+Não alterado: valores por defeito existentes, setups, filtros, risco/TP, invalidação e validade das zonas.
 
 ## 2. Histórico de versões
 
