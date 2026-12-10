@@ -1,0 +1,45 @@
+name: Compilar APK Calistenia 28
+
+on:
+  push:
+    branches: [calistenia28]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compilar APK assinado
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Guardar APK no ramo calistenia28-apk
+        run: |
+          mkdir -p /tmp/out
+          cp app/build/outputs/apk/release/app-release.apk /tmp/out/Calistenia28.apk
+          cd /tmp/out
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -q -b calistenia28-apk
+          git add Calistenia28.apk
+          git commit -q -m "APK ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" calistenia28-apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Calistenia28-apk
+          path: app/build/outputs/apk/release/app-release.apk
